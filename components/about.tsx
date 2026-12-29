@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import ContactForm from "@/components/contact-form";
 
 type HighlightIconKind = "HEART" | "BROWSER" | "PLANT";
 
@@ -58,6 +59,9 @@ export default function About() {
         </div>
         <div className="div-bar"></div>
       </div>
+
+      {/* CONTACT */}
+      <ContactForm />
     </div>
   );
 }
