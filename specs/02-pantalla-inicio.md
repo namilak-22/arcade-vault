@@ -1,6 +1,6 @@
 # SPEC 02 — Pantalla de inicio
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-28
 > **Objective:** Portar a Next.js la landing del prototipo como pantalla de inicio en `/` y mover la Biblioteca a `/biblioteca`.
