@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import DetailActions from "@/components/detail-actions";
 import { GAMES } from "@/lib/games";
 import { seededScores } from "@/lib/scores";
@@ -7,7 +8,16 @@ export function generateStaticParams() {
   return GAMES.map((g) => ({ id: g.id }));
 }
 
-export default async function GameDetailPage({ params }: PageProps<"/juegos/[id]">) {
+export default function GameDetailPage({ params }: PageProps<"/juegos/[id]">) {
+  return (
+    <Suspense>
+      <GameDetail params={params} />
+    </Suspense>
+  );
+}
+
+// params es dato de URL: se lee dentro de <Suspense> para que la navegación sea instantánea.
+async function GameDetail({ params }: Pick<PageProps<"/juegos/[id]">, "params">) {
   const { id } = await params;
   const game = GAMES.find((g) => g.id === id);
   if (!game) notFound();
