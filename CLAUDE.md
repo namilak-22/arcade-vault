@@ -8,15 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Arcade Vault is a platform for playing games online and competing for the highest score. The README and UI copy are in Spanish.
 
-## Commands
 
-```bash
-npm run dev     # dev server at http://localhost:3000
-npm run build   # production build
-npm run start   # serve the production build
-npm run lint    # ESLint over the whole repo
-npx eslint app  # lint the app only, skipping the prototype
-```
 
 No test runner is configured.
 
@@ -44,3 +36,7 @@ The README states the project uses Spec Driven Design through the `/spec` and `/
 - `next.config.ts` enables `cacheComponents` and `partialPrefetching`. Data fetching is dynamic by default, caching is opt-in with `use cache`, and routes stay mounted in a hidden `<Activity>` after navigation, so component state persists. `partialPrefetching` requires `cacheComponents`, and the `runtime` route segment export is not supported. Read `node_modules/next/dist/docs/app/api-reference/config/next-config-js/cacheComponents.md` before adding routes or data fetching.
 - Tailwind v4 runs through the `@tailwindcss/turbopack` loader rule in `next.config.ts`. There is no PostCSS config or Tailwind config file; theme tokens go in `@theme` in `app/globals.css`.
 - `@/*` maps to the repository root.
+
+## Skills
+
+Usa siempre  /frontend-design cuando quieras hacer diseños de interfaces de usuario.
