@@ -14,3 +14,13 @@ https://github.com/Klerith/fernando-skills
 ```bash
 npx skills@latest add Klerith/fernando-skills
 ```
+
+## Commands
+
+```bash
+npm run dev     # dev server at http://localhost:3000
+npm run build   # production build
+npm run start   # serve the production build
+npm run lint    # ESLint over the whole repo
+npx eslint app  # lint the app only, skipping the prototype
+```
