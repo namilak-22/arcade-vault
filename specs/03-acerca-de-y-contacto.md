@@ -39,7 +39,7 @@ Este spec cambia tres puntos del SPEC 02, que no se edita:
 - Envío del formulario con una Server Action y Resend.
 - Estados de envío: validación, enviando, éxito y error.
 - Honeypot y límites de longitud validados en el servidor.
-- `.env.example` versionado.
+- `.env.template` versionado.
 - Réplica exacta de textos y comportamiento del prototipo, salvo lo que añade el envío real.
 
 **Fuera de alcance (para futuros specs):**
@@ -98,7 +98,7 @@ Cada paso deja la aplicación ejecutable.
 3. Añadir a `components/about.tsx` la animación de aparición, limitada a su contenedor, como en `components/home.tsx`.
 4. Crear `components/contact-form.tsx` con la sección de contacto y el envío simulado del prototipo (sacudida y terminal de éxito). Usarlo en `components/about.tsx`.
 5. Añadir "Acerca de" a la barra y al panel en `components/nav.tsx`.
-6. Instalar `resend`. Crear `.env.example` y añadir `!.env.example` a `.gitignore`.
+6. Instalar `resend`. Crear `.env.template` y añadir `!.env.template` a `.gitignore`.
 7. Crear `lib/contact.ts` y `app/acerca/actions.ts`: validar, descartar el honeypot y enviar con Resend.
 8. Conectar `components/contact-form.tsx` con la acción: honeypot, `maxLength`, estado "enviando" y mensaje de error.
 9. Reiniciar la terminal y el error al ocultarse la ruta.
@@ -153,7 +153,7 @@ Con `cacheComponents`, `/acerca` conserva su estado al navegar.
 - [ ] `npm run build` termina sin errores, también sin `.env.local`.
 - [ ] `npm run lint` termina sin errores.
 - [ ] La consola no muestra errores ni avisos de hidratación al recargar `/acerca`.
-- [ ] `.env.example` aparece en `git status` como archivo versionable y `.env.local` no.
+- [ ] `.env.template` aparece en `git status` como archivo versionable y `.env.local` no.
 
 **Pantalla y navegación**
 
@@ -194,7 +194,7 @@ Para comparar, abrir `references/templates/home-about/arcade-vault-standalone.ht
 - **Sí:** honeypot y límites de 50, 254 y 2000 caracteres. **No:** rate limit en memoria, poco fiable entre instancias.
 - **Sí:** error dentro del formulario. **No:** terminal de error.
 - **Sí:** conservar el borrador y quitar la terminal al salir. **No:** reiniciar todo.
-- **Sí:** `.env.example` versionado.
+- **Sí:** `.env.template` versionado.
 - **Sí:** `components/contact-form.tsx` separado de `components/about.tsx`, para aislar la lógica de envío.
 
 ## Riesgos
@@ -202,7 +202,7 @@ Para comparar, abrir `references/templates/home-about/arcade-vault-standalone.ht
 | Riesgo | Mitigación |
 | --- | --- |
 | Sin rate limit, un bot que evite el honeypot puede agotar la cuota de Resend. | Se acepta por ahora; el rate limit irá en otro spec si hace falta. |
-| Sin dominio verificado, el envío falla si `CONTACT_TO_EMAIL` no es el correo de la cuenta de Resend. | Se indica en `.env.example` y el fallo queda en el registro del servidor. |
+| Sin dominio verificado, el envío falla si `CONTACT_TO_EMAIL` no es el correo de la cuenta de Resend. | Se indica en `.env.template` y el fallo queda en el registro del servidor. |
 | Los correos de prueba caen en spam. | Revisar la carpeta de spam al verificar. |
 | El autocompletado del navegador rellena `website` y un visitante real recibe un falso éxito. | `autoComplete="off"`; probar el envío con los campos autocompletados. |
 | La clave se filtra al repositorio o al navegador. | Solo en `.env.local` y en el servidor, con su criterio de aceptación. |
