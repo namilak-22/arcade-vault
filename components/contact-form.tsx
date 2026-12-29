@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { sendContactMessage } from "@/app/acerca/actions";
 import { CONTACT_LIMITS } from "@/lib/contact";
 
@@ -13,6 +13,15 @@ export default function ContactForm() {
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const websiteRef = useRef<HTMLInputElement>(null);
+
+  // Con cacheComponents la ruta sigue montada al navegar: al ocultarse se quitan
+  // la terminal y el error, y el texto sin enviar se conserva.
+  useLayoutEffect(() => {
+    return () => {
+      setSent(null);
+      setFailed(false);
+    };
+  }, []);
 
   const triggerShake = () => {
     setShake(true);

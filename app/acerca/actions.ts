@@ -45,12 +45,12 @@ export async function sendContactMessage(input: ContactInput): Promise<ContactRe
       text: `Nombre: ${data.name}\nCorreo: ${data.email}\n\n${data.msg}`,
     });
     if (error) {
-      console.error("Contacto: Resend rechazó el envío.", error);
+      console.error(`Contacto: Resend rechazó el envío (${error.statusCode} ${error.name}): ${error.message}`);
       return { ok: false };
     }
     return { ok: true };
   } catch (error) {
-    console.error("Contacto: fallo al enviar.", error);
+    console.error(`Contacto: fallo al enviar: ${error instanceof Error ? error.message : String(error)}`);
     return { ok: false };
   }
 }

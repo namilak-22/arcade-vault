@@ -1,6 +1,6 @@
 # SPEC 03 — Acerca de y formulario de contacto
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01, SPEC 02
 > **Date:** 2026-12-29
 > **Objective:** Portar a Next.js la pantalla "Acerca de" en `/acerca` y enviar por correo con Resend los mensajes de su formulario de contacto.
@@ -153,7 +153,7 @@ Con `cacheComponents`, `/acerca` conserva su estado al navegar.
 - [ ] `npm run build` termina sin errores, también sin `.env.local`.
 - [ ] `npm run lint` termina sin errores.
 - [ ] La consola no muestra errores ni avisos de hidratación al recargar `/acerca`.
-- [ ] `.env.template` aparece en `git status` como archivo versionable y `.env.local` no.
+- [ ] `git ls-files` incluye `.env.template` y no incluye `.env.local`.
 
 **Pantalla y navegación**
 
@@ -195,6 +195,7 @@ Para comparar, abrir `references/templates/home-about/arcade-vault-standalone.ht
 - **Sí:** error dentro del formulario. **No:** terminal de error.
 - **Sí:** conservar el borrador y quitar la terminal al salir. **No:** reiniciar todo.
 - **Sí:** `.env.template` versionado.
+- **Sí:** corregir el desborde de la barra que también tiene el prototipo: sin créditos entre 841 y 1000 px y botón de acceso más junto por debajo de 400 px.
 - **Sí:** `components/contact-form.tsx` separado de `components/about.tsx`, para aislar la lógica de envío.
 
 ## Riesgos

@@ -210,6 +210,14 @@
     .av-nav .hamburger { display: inline-flex; }
   }
 
+  /* La barra desborda entre 841 y 1000 px y por debajo de 400 px con cuatro enlaces. */
+  @media (min-width: 841px) and (max-width: 1000px) {
+    .av-nav .coin-counter { display: none; }
+  }
+  @media (max-width: 400px) {
+    .av-nav .auth-btn { margin-left: 8px; }
+  }
+
   .av-mobile-panel {
     position: fixed;
     inset: 0 0 0 auto;
@@ -1262,7 +1270,7 @@
   }
   .contact-form textarea {
     background: var(--bg); border: 1px solid var(--line); padding: 12px; outline: 0;
-    font-family: var(--mono); color: var(--ink); resize: vertical; min-height: 110px;
+    font-family: var(--mono); font-size: 13.333px; line-height: normal; letter-spacing: normal; color: var(--ink); resize: vertical; min-height: 110px;
     transition: border-color 140ms, box-shadow 140ms; width: 100%;
   }
   .contact-form textarea:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,245,255,0.35); }
