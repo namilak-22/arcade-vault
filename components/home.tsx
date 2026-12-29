@@ -1,13 +1,32 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { FloatingSilhouettes } from "@/components/home-icons";
 
 export default function Home() {
   const router = useRouter();
+  const homeRef = useRef<HTMLDivElement>(null);
+
+  // Cada sección `.reveal` aparece una vez. Se buscan solo dentro de Inicio:
+  // con `cacheComponents` las rutas ocultas siguen montadas.
+  useEffect(() => {
+    const els = homeRef.current?.querySelectorAll(".reveal");
+    if (!els) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
   return (
-    <div className="home fade-in">
+    <div ref={homeRef} className="home fade-in">
       {/* HERO */}
       <section className="home-hero">
         <FloatingSilhouettes />
