@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
+import { saveScore } from "@/lib/storage";
 
 export default function GamePlayer({ game }: { game: Game }) {
   const router = useRouter();
@@ -11,11 +12,14 @@ export default function GamePlayer({ game }: { game: Game }) {
   // Puntuación y nivel cambian juntos en cada pulso del temporizador.
   const [{ score, level }, setRun] = useState({ score: 0, level: 1 });
   const [paused, setPaused] = useState(false);
-  const name = user ? user.name : "INVITADO";
+  const [over, setOver] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [editedName, setEditedName] = useState<string | null>(null);
+  const name = editedName ?? (user ? user.name : "INVITADO");
   const lives = 3;
 
   useEffect(() => {
-    if (paused) return;
+    if (over || paused) return;
     const t = setInterval(() => {
       setRun((run) => {
         const next = run.score + Math.floor(10 + Math.random() * 90);
@@ -23,7 +27,22 @@ export default function GamePlayer({ game }: { game: Game }) {
       });
     }, 220);
     return () => clearInterval(t);
-  }, [paused]);
+  }, [over, paused]);
+
+  const restart = () => {
+    setRun({ score: 0, level: 1 });
+    setPaused(false);
+    setOver(false);
+    setSaved(false);
+  };
+
+  // Con cacheComponents la ruta oculta conserva su estado: se reinicia al salir.
+  useLayoutEffect(() => {
+    return () => {
+      restart();
+      setEditedName(null);
+    };
+  }, []);
 
   return (
     <div className="av-player fade-in">
@@ -36,7 +55,7 @@ export default function GamePlayer({ game }: { game: Game }) {
         </div>
         <div className="hud-actions">
           <button className="btn yellow" onClick={() => setPaused((p) => !p)}>{paused ? "REANUDAR" : "PAUSA"}</button>
-          <button className="btn magenta">FIN</button>
+          <button className="btn magenta" onClick={() => setOver(true)}>FIN</button>
           <button className="btn ghost" onClick={() => router.push(`/juegos/${game.id}`)}>SALIR</button>
         </div>
       </div>
@@ -65,6 +84,36 @@ export default function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {over && (
+        <div className="modal-bd">
+          <div className="modal">
+            <h2>FIN DEL JUEGO</h2>
+            <div className="final-label">PUNTUACIÓN FINAL</div>
+            <div className="final">{score.toLocaleString("es-ES")}</div>
+            {!saved ? (
+              <div className="input-row">
+                <input value={name} onChange={(e) => setEditedName(e.target.value.toUpperCase().slice(0, 10))} placeholder="TUS INICIALES" />
+                <button
+                  className="btn yellow"
+                  onClick={() => {
+                    saveScore({ game: game.id, score, name });
+                    setSaved(true);
+                  }}
+                >
+                  GUARDAR PUNTUACIÓN
+                </button>
+              </div>
+            ) : (
+              <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
+            )}
+            <div className="actions">
+              <button className="btn" onClick={restart}>JUGAR DE NUEVO</button>
+              <button className="btn magenta" onClick={() => router.push("/")}>VOLVER AL VAULT</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
