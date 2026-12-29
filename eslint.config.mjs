@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Prototipo estático: comparte componentes por globales del navegador.
+    "references/**",
   ]),
 ]);
 
