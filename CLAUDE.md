@@ -22,7 +22,7 @@ The README states the project uses Spec Driven Design through the `/spec` and `/
 
 `app/` is still the `create-next-app` scaffold (App Router). The product exists only as a static prototype in `resources/templates/`, which holds the design and screen flow. Its mocked auth, scoring and storage are placeholders, not requirements.
 
-## Prototype architecture (`resources/templates/`)
+## Prototype architecture (`references/templates/`)
 
 - `Arcade Vault.html` loads React 18 UMD and Babel standalone, with no bundler. Each `.jsx` file publishes its exports on `window`, so script order matters.
 - `app.jsx` owns global state and routing. A route is a JSON object (`{ name, id }`) stored in the URL hash. The screens are `biblioteca` (library), `detalle` (game detail), `player`, `auth` and `salon` (hall of fame).
