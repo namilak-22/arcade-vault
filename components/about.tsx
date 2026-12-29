@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
 type HighlightIconKind = "HEART" | "BROWSER" | "PLANT";
 
 const HIGHLIGHTS: { i: HighlightIconKind; t: string; c: string }[] = [
@@ -7,8 +11,25 @@ const HIGHLIGHTS: { i: HighlightIconKind; t: string; c: string }[] = [
 ];
 
 export default function About() {
+  const aboutRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const els = aboutRef.current?.querySelectorAll(".reveal");
+    if (!els) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
-    <div className="about fade-in">
+    <div ref={aboutRef} className="about fade-in">
       {/* ABOUT */}
       <section className="about-hero">
         <div className="kicker pixel neon-yellow">▸ ACERCA DE</div>
