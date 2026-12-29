@@ -11,6 +11,7 @@ export default function Nav() {
   const user = useUser();
   const [open, setOpen] = useState(false);
 
+  const homeClass = pathname === "/" ? "active" : "";
   const libraryClass = pathname === "/biblioteca" || pathname.startsWith("/juegos/") ? "active" : "";
   const hallClass = pathname === "/salon" ? "active" : "";
   const authClass = pathname === "/acceso" ? "active" : "";
@@ -28,6 +29,7 @@ export default function Nav() {
           <div className="logo-text neon-cyan">ARCADE <span className="neon-magenta">VAULT</span></div>
         </div>
         <div className="links">
+          <Link href="/" className={homeClass} onClick={close}>Inicio</Link>
           <Link href="/biblioteca" className={libraryClass} onClick={close}>Biblioteca</Link>
           <Link href="/salon" className={hallClass} onClick={close}>Salón de la Fama</Link>
         </div>
@@ -47,6 +49,7 @@ export default function Nav() {
       <div className={"av-mobile-backdrop" + (open ? " open" : "")} onClick={close}></div>
       <aside className={"av-mobile-panel" + (open ? " open" : "")}>
         <div className="pixel neon-cyan" style={{ fontSize: 11, marginBottom: 16 }}>MENÚ</div>
+        <Link href="/" className={homeClass} onClick={close}>Inicio</Link>
         <Link href="/biblioteca" className={libraryClass} onClick={close}>Biblioteca</Link>
         <Link href="/salon" className={hallClass} onClick={close}>Salón de la Fama</Link>
         <Link href="/acceso" className={authClass} onClick={close}>{user ? "Cuenta" : "Iniciar Sesión"}</Link>
