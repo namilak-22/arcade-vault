@@ -43,6 +43,26 @@ export default function GamePlayer({ game }: { game: Game }) {
     else engineRef.current?.resume();
   }, [paused, over]);
 
+  // Tecla P y pausa al ocultar la pestaña, solo en juegos con motor.
+  // Con el modal abierto no hacen nada.
+  useEffect(() => {
+    if (!definition || over) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      // Sin repeticiones ni atajos del navegador (Cmd+P, Ctrl+P).
+      if (e.code !== "KeyP" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      setPaused((p) => !p);
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) setPaused(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [definition, over]);
+
   const resetScreen = () => {
     setRun(INITIAL_RUN);
     setPaused(false);
