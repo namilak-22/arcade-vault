@@ -749,6 +749,21 @@
     50% { transform: translate(20px, 10px); }
   }
 
+  /* real in-screen game */
+  .game-canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: contain;
+  }
+  /* Scanlines y viñeta por encima del canvas */
+  .crt.has-engine .crt-screen::before,
+  .crt.has-engine .crt-screen::after { z-index: 1; }
+  /* 230px: navegación, barra y márgenes sobre la pantalla. 48px: padding del CRT. */
+  .crt.has-engine {
+    max-width: calc((100dvh - 230px) * 4 / 3 + 48px);
+    margin-inline: auto;
+  }
+
   /* game over modal */
   .modal-bd {
     position: fixed; inset: 0; z-index: 80;
