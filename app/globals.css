@@ -619,6 +619,9 @@
     border-bottom: 1px solid var(--line);
     letter-spacing: 0.14em;
   }
+  .lb-state { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 40px 16px; text-align: center; }
+  .lb-state p { margin: 0; font-family: var(--pixel); font-size: 10px; line-height: 1.8; letter-spacing: 0.12em; color: var(--ink-dim); }
+  .lb-state .btn:disabled { opacity: 0.55; cursor: wait; transform: none; }
   .lb-row {
     display: grid;
     grid-template-columns: 36px 1fr 110px;
