@@ -13,7 +13,7 @@ import { saveScore } from "@/lib/storage";
 
 const INITIAL_RUN: EngineStats = { score: 0, level: 1, lives: 3 };
 
-export default function GamePlayer({ game }: { game: Game }) {
+export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> }) {
   const router = useRouter();
   const user = useUser();
   // Los juegos sin motor siguen con la partida simulada.
