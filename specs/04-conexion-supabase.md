@@ -1,6 +1,6 @@
 # SPEC 04 — Conexión base con Supabase
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 03
 > **Date:** 2026-12-29
 > **Objective:** Conectar la app Next.js con el proyecto remoto de Supabase mediante un cliente de navegador, un cliente de servidor y una ruta de salud que compruebe la conexión.
@@ -137,12 +137,12 @@ Tras cambiar `.env.local` hay que reiniciar `npm run dev`.
 
 ## Riesgos
 
-| Riesgo                                                        | Mitigación                                          |
-| ------------------------------------------------------------- | --------------------------------------------------- |
-| La comprobación no pasa por la API de datos (`rest/v1`) ni toca `public`. | Se acepta; el primer spec con tablas lo cubrirá. |
-| El cliente de navegador no se ejecuta en ninguna pantalla.    | El build comprueba sus tipos; se probará al usarlo. |
-| `@supabase/supabase-js` pide Node 22 o superior.              | Usar Node 22 o superior también al desplegar.       |
-| La ruta de salud es pública y cada petición llama a Supabase. | Se acepta por ahora; solo devuelve `ok`.            |
+| Riesgo                                                                    | Mitigación                                          |
+| ------------------------------------------------------------------------- | --------------------------------------------------- |
+| La comprobación no pasa por la API de datos (`rest/v1`) ni toca `public`. | Se acepta; el primer spec con tablas lo cubrirá.    |
+| El cliente de navegador no se ejecuta en ninguna pantalla.                | El build comprueba sus tipos; se probará al usarlo. |
+| `@supabase/supabase-js` pide Node 22 o superior.                          | Usar Node 22 o superior también al desplegar.       |
+| La ruta de salud es pública y cada petición llama a Supabase.             | Se acepta por ahora; solo devuelve `ok`.            |
 
 ## Qué **no** incluye este spec
 
