@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       games: {
         Row: {
+          active: boolean;
           cat: string;
           color: string;
           cover: string;
@@ -27,6 +28,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          active?: boolean;
           cat: string;
           color: string;
           cover: string;
@@ -37,6 +39,7 @@ export type Database = {
           title: string;
         };
         Update: {
+          active?: boolean;
           cat?: string;
           color?: string;
           cover?: string;
