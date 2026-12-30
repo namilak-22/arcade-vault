@@ -2,16 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { GAMES } from "@/lib/games";
+import type { CatalogGame } from "@/lib/catalog";
 import { seededScores } from "@/lib/scores";
 import { useUser } from "@/lib/session";
 
-export default function HallOfFame() {
+export default function HallOfFame({ games }: { games: CatalogGame[] }) {
   const router = useRouter();
   const user = useUser();
-  const [tab, setTab] = useState(GAMES[0].id);
+  const [tab, setTab] = useState(games[0].id);
   const rows = useMemo(() => seededScores(tab.length * 23 + 7, 12), [tab]);
-  const game = GAMES.find((g) => g.id === tab)!;
+  const game = games.find((g) => g.id === tab)!;
   const youRank = 8 + (tab.length % 4);
   const youScore = rows[5].score - 2400;
 
@@ -23,7 +23,7 @@ export default function HallOfFame() {
       </div>
 
       <div className="hall-tabs">
-        {GAMES.map((g) => (
+        {games.map((g) => (
           <button key={g.id} className={"chip" + (tab === g.id ? " active" : "")} onClick={() => setTab(g.id)}>{g.title}</button>
         ))}
       </div>

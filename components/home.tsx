@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { FeatureIcon, FloatingSilhouettes, type FeatureIconKind } from "@/components/home-icons";
-import { GAMES, type Game } from "@/lib/games";
+import type { CatalogGame } from "@/lib/catalog";
+import type { Game } from "@/lib/games";
 
 const FEATURES: { i: FeatureIconKind; t: string; d: string; c: string }[] = [
   { i: "GAMEPAD", t: "JUEGOS CLÁSICOS", d: "Arkanoid, Tetris, Snake y muchos más. Los mejores arcades de todos los tiempos en un solo lugar.", c: "cyan" },
@@ -36,7 +37,7 @@ const TOP_PLAYERS = [
   { r: 5, p: "GLITCHA",  s: 138900 },
 ];
 
-function MiniCard({ game, onClick }: { game: Game; onClick: () => void }) {
+function MiniCard({ game, onClick }: { game: Pick<Game, "title" | "cat" | "cover">; onClick: () => void }) {
   return (
     <div className="mini-card" onClick={onClick}>
       <div className="mini-cover"><div className={"cover-bg " + game.cover}></div></div>
@@ -48,7 +49,7 @@ function MiniCard({ game, onClick }: { game: Game; onClick: () => void }) {
   );
 }
 
-export default function Home() {
+export default function Home({ games }: { games: CatalogGame[] }) {
   const router = useRouter();
   const homeRef = useRef<HTMLDivElement>(null);
 
@@ -122,7 +123,7 @@ export default function Home() {
           <div className="section-rule"></div>
         </div>
         <div className="mini-rail">
-          {GAMES.slice(0, 6).map((g) => (
+          {games.slice(0, 6).map((g) => (
             <MiniCard key={g.id} game={g} onClick={() => router.push(`/juegos/${g.id}`)} />
           ))}
         </div>

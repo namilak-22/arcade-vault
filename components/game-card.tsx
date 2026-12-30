@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, type MouseEvent } from "react";
-import type { Game } from "@/lib/games";
+import type { CatalogGame } from "@/lib/catalog";
 
-export default function GameCard({ game }: { game: Game }) {
+export default function GameCard({ game }: { game: CatalogGame }) {
   const router = useRouter();
   const tiltRef = useRef<HTMLDivElement>(null);
 
@@ -35,7 +35,7 @@ export default function GameCard({ game }: { game: Game }) {
         <div className="row">
           <div className="score-badge">
             <span>MEJOR PUNTUACIÓN</span>
-            <b>{game.best.toLocaleString("es-ES")}</b>
+            <b>{game.best?.toLocaleString("es-ES") ?? "—"}</b>
           </div>
           <button
             className={"btn " + (game.color === "magenta" ? "magenta" : game.color === "yellow" ? "yellow" : "")}
