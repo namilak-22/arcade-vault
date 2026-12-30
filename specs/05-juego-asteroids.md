@@ -1,6 +1,6 @@
 # SPEC 05 — Primer juego real: Asteroids
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-30
 > **Objective:** Hacer jugable ROCAS en el reproductor portando el Asteroids de `references/started-games/01-asteroids` a un motor TypeScript.
@@ -188,35 +188,35 @@ Cada paso deja la aplicación ejecutable.
 
 **Partida**
 
-- [ ] `/juegos/rocas/jugar` empieza con 4 asteroides grandes, puntuación 0, nivel 01 y 3 iconos de nave en el canvas.
-- [ ] La barra de ROCAS no muestra el dato `Vidas`.
-- [ ] Destruir un asteroide grande suma 20, uno mediano 50 y uno pequeño 100 en la barra.
-- [ ] Chocar quita un icono de nave del canvas y la nave reaparece parpadeando.
-- [ ] Destruir todos los asteroides sube el nivel a 02 y aparecen 5 grandes.
-- [ ] Recoger el ítem cian dispara 3 balas y muestra `DISPARO TRIPLE` con su cuenta atrás.
-- [ ] Con `NOVA [B]` visible, pulsar `B` destruye todos los asteroides y suma sus puntos.
-- [ ] El canvas no muestra puntuación, nivel ni `GAME OVER`.
-- [ ] A 1440×780, la barra y el canvas completo se ven sin desplazarse, y el canvas mantiene el 4:3.
+- [ x] `/juegos/rocas/jugar` empieza con 4 asteroides grandes, puntuación 0, nivel 01 y 3 iconos de nave en el canvas.
+- [ x] La barra de ROCAS no muestra el dato `Vidas`.
+- [ x] Destruir un asteroide grande suma 20, uno mediano 50 y uno pequeño 100 en la barra.
+- [ x] Chocar quita un icono de nave del canvas y la nave reaparece parpadeando.
+- [ x] Destruir todos los asteroides sube el nivel a 02 y aparecen 5 grandes.
+- [ x] Recoger el ítem cian dispara 3 balas y muestra `DISPARO TRIPLE` con su cuenta atrás.
+- [ x] Con `NOVA [B]` visible, pulsar `B` destruye todos los asteroides y suma sus puntos.
+- [ x] El canvas no muestra puntuación, nivel ni `GAME OVER`.
+- [ x] A 1440×780, la barra y el canvas completo se ven sin desplazarse, y el canvas mantiene el 4:3.
 
 **Pausa y fin**
 
-- [ ] `PAUSA` y `P` congelan y reanudan la partida.
-- [ ] Cambiar de pestaña y volver deja la partida en pausa.
-- [ ] Tras pulsar `PAUSA` y `REANUDAR` con el ratón, `Espacio` dispara y no vuelve a pausar.
-- [ ] Perder las 3 vidas abre el modal con la misma puntuación que la barra.
-- [ ] En el nombre del modal se pueden escribir `P` y espacios.
-- [ ] Guardar añade a `av_scores` una entrada con `game: "rocas"` y la puntuación final.
-- [ ] `JUGAR DE NUEVO` deja puntuación 0, 3 iconos de nave y nivel 01.
+- [x] `PAUSA` y `P` congelan y reanudan la partida.
+- [x] Cambiar de pestaña y volver deja la partida en pausa.
+- [x] Tras pulsar `PAUSA` y `REANUDAR` con el ratón, `Espacio` dispara y no vuelve a pausar.
+- [x] Perder las 3 vidas abre el modal con la misma puntuación que la barra.
+- [x] En el nombre del modal se pueden escribir `P` y espacios.
+- [x] Guardar añade a `av_scores` una entrada con `game: "rocas"` y la puntuación final.
+- [x] `JUGAR DE NUEVO` deja puntuación 0, 3 iconos de nave y nivel 01.
 
 **Navegación y resto**
 
-- [ ] Pulsar `SALIR` y volver a entrar empieza de cero.
-- [ ] Tras entrar y salir varias veces, un choque quita un solo icono de nave y el modal no se abre solo.
-- [ ] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
-- [ ] Emulando un dispositivo táctil aparece `NECESITAS UN TECLADO` y no hay canvas.
-- [ ] `/juegos/caida/jugar` sigue con la simulación anterior.
-- [ ] El detalle de ROCAS no menciona OVNIs.
-- [ ] `references/` no tiene cambios.
+- [x] Pulsar `SALIR` y volver a entrar empieza de cero.
+- [x] Tras entrar y salir varias veces, un choque quita un single icono de nave y el modal no se abre solo.
+- [x] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
+- [x] Emulando un dispositivo táctil aparece `NECESITAS UN TECLADO` y no hay canvas.
+- [x] `/juegos/caida/jugar` sigue con la simulación anterior.
+- [x] El detalle de ROCAS no menciona OVNIs.
+- [x] `references/` no tiene cambios.
 
 ## Decisions
 
