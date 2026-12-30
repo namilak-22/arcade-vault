@@ -847,6 +847,8 @@
   }
   .modal .input-row input:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,245,255,0.35); }
   .modal .actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .modal .input-row .btn:disabled { opacity: 0.55; cursor: wait; transform: none; }
+  .modal-error { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--magenta); font-size: 12px; line-height: 1.6; color: var(--magenta); }
   .toast-saved {
     font-family: var(--pixel);
     font-size: 11px;

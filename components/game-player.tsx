@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
 import KeyboardNotice from "@/components/keyboard-notice";
 import { useHydrated, useIsTouch } from "@/lib/device";
@@ -9,7 +10,6 @@ import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
-import { saveScore } from "@/lib/storage";
 
 const INITIAL_RUN: EngineStats = { score: 0, level: 1, lives: 3 };
 
@@ -28,7 +28,10 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const [{ score, level, lives }, setRun] = useState(INITIAL_RUN);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [missingName, setMissingName] = useState(false);
+  // Cambia con cada partida, para descartar respuestas de una anterior.
+  const runRef = useRef(0);
   const [editedName, setEditedName] = useState<string | null>(null);
   const name = editedName ?? (user ? user.name : "INVITADO");
   const showLives = lives !== undefined && !definition?.livesInCanvas;
@@ -74,7 +77,9 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
     setRun(INITIAL_RUN);
     setPaused(false);
     setOver(false);
-    setSaved(false);
+    setSaveStatus("idle");
+    setMissingName(false);
+    runRef.current += 1;
   };
 
   const restart = () => {
@@ -99,6 +104,22 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
       delete document.documentElement.dataset.engine;
     };
   }, [definition, needsKeyboard]);
+
+  const save = async () => {
+    if (!name.trim()) {
+      setMissingName(true);
+      return;
+    }
+    const run = runRef.current;
+    setSaveStatus("saving");
+    let ok = false;
+    try {
+      ({ ok } = await saveScore({ gameId: game.id, name, score }));
+    } catch {
+      // Sin red la acción rechaza: se trata como un fallo más.
+    }
+    if (run === runRef.current) setSaveStatus(ok ? "saved" : "error");
+  };
 
   return (
     <div className="av-player fade-in">
@@ -163,22 +184,36 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
             <h2>FIN DEL JUEGO</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{score.toLocaleString("es-ES")}</div>
-            {!saved ? (
-              <div className="input-row">
-                <input value={name} onChange={(e) => setEditedName(e.target.value.toUpperCase().slice(0, 10))} placeholder="TUS INICIALES" />
-                <button
-                  className="btn yellow"
-                  onClick={() => {
-                    saveScore({ game: game.id, score, name });
-                    setSaved(true);
-                  }}
-                >
-                  GUARDAR PUNTUACIÓN
-                </button>
-              </div>
-            ) : (
-              <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
-            )}
+            {/* Solo los juegos con motor guardan su puntuación. */}
+            {definition &&
+              (saveStatus === "saved" ? (
+                <div className="toast-saved" role="status">▸ PUNTUACIÓN GUARDADA_</div>
+              ) : (
+                <>
+                  <div className="input-row">
+                    <input
+                      value={name}
+                      onChange={(e) => {
+                        setEditedName(e.target.value.toUpperCase().slice(0, 10));
+                        setMissingName(false);
+                      }}
+                      placeholder="TUS INICIALES"
+                      aria-label="Tus iniciales"
+                      aria-invalid={missingName}
+                    />
+                    <button className="btn yellow" disabled={saveStatus === "saving"} onClick={save}>
+                      {saveStatus === "saving" ? "GUARDANDO…" : saveStatus === "error" ? "REINTENTAR" : "GUARDAR PUNTUACIÓN"}
+                    </button>
+                  </div>
+                  {missingName ? (
+                    <p className="modal-error" role="alert">ESCRIBE TUS INICIALES PARA GUARDAR.</p>
+                  ) : (
+                    saveStatus === "error" && (
+                      <p className="modal-error" role="alert">NO SE PUDO GUARDAR TU PUNTUACIÓN. INTÉNTALO DE NUEVO.</p>
+                    )
+                  )}
+                </>
+              ))}
             <div className="actions">
               <button className="btn" onClick={restart}>JUGAR DE NUEVO</button>
               <button className="btn magenta" onClick={() => router.push("/biblioteca")}>VOLVER AL VAULT</button>
