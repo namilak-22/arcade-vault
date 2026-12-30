@@ -1,11 +1,14 @@
 // Porte de references/started-games/01-asteroids/game.js.
 
-import type { CreateEngine } from "./types";
+import type { CreateEngine, EngineStats } from "./types";
 
 const W = 800;
 const H = 600;
 
 type Keys = Readonly<Record<string, boolean>>;
+
+// Teclas que no deben desplazar la página durante la partida.
+const GAME_KEYS = ["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
 // ── Utilidades ────────────────────────────────────────────────────────────────
 const wrap = (v: number, max: number) => ((v % max) + max) % max;
@@ -592,13 +595,101 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
     drawHUD();
   }
 
-  initGame();
+  // ── Teclado ─────────────────────────────────────────────────────────────────
+  let paused = false;
 
-  return {
-    // pause, resume y destroy se completan junto con el bucle y el teclado.
-    pause: () => {},
-    resume: () => {},
-    restart: initGame,
-    destroy: () => {},
-  };
+  function onKeyDown(e: KeyboardEvent) {
+    // En pausa o sin partida, las teclas son de la página.
+    if (paused || state === "gameover") return;
+    justPressed[e.code] = !keys[e.code];
+    keys[e.code] = true;
+    if (GAME_KEYS.includes(e.code)) e.preventDefault();
+  }
+
+  function onKeyUp(e: KeyboardEvent) {
+    keys[e.code] = false;
+  }
+
+  function clearInput() {
+    for (const code in keys) keys[code] = false;
+    for (const code in justPressed) justPressed[code] = false;
+  }
+
+  // ── Avisos ──────────────────────────────────────────────────────────────────
+  let sent: EngineStats | null = null;
+  let gameOverSent = false;
+
+  function notify() {
+    if (
+      !sent ||
+      sent.score !== score ||
+      sent.level !== level ||
+      sent.lives !== lives
+    ) {
+      sent = { score, level, lives };
+      callbacks.onStats(sent);
+    }
+    if (state === "gameover" && !gameOverSent) {
+      gameOverSent = true;
+      callbacks.onGameOver(score);
+    }
+  }
+
+  // ── Bucle ───────────────────────────────────────────────────────────────────
+  let frame = 0;
+  let lastTime: number | null = null;
+  let destroyed = false;
+
+  function loop(ts: number) {
+    // Se pide antes de avisar: un aviso puede pausar o destruir el motor.
+    frame = requestAnimationFrame(loop);
+    const dt = lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, 0.05);
+    lastTime = ts;
+    update(dt);
+    draw();
+    notify();
+  }
+
+  function start() {
+    lastTime = null; // el tiempo parado no cuenta
+    frame = requestAnimationFrame(loop);
+  }
+
+  function pause() {
+    if (paused || destroyed) return;
+    paused = true;
+    cancelAnimationFrame(frame);
+    clearInput();
+  }
+
+  function resume() {
+    if (!paused || destroyed) return;
+    paused = false;
+    start();
+  }
+
+  function restart() {
+    if (destroyed) return;
+    cancelAnimationFrame(frame);
+    initGame();
+    clearInput();
+    paused = false;
+    sent = null;
+    gameOverSent = false;
+    start();
+    notify();
+  }
+
+  function destroy() {
+    destroyed = true;
+    cancelAnimationFrame(frame);
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+  }
+
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  restart();
+
+  return { pause, resume, restart, destroy };
 };
