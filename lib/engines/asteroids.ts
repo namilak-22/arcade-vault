@@ -350,6 +350,16 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
   let novaDropAt: number; // número de destrucción que la suelta (0 = no sale)
   let novaFx: { x: number; y: number; t: number } | null; // onda expansiva activa
 
+  // Entrada: teclas mantenidas y pulsaciones pendientes
+  const keys: Record<string, boolean> = {};
+  const justPressed: Record<string, boolean> = {};
+
+  function pressed(code: string) {
+    const val = justPressed[code];
+    justPressed[code] = false;
+    return val;
+  }
+
   function spawnAsteroids(count: number) {
     const SAFE_DIST = 130;
     // Cada asteroide grande da 7 destrucciones (1 + 2 + 4). Se excluye la última
@@ -395,6 +405,126 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
     particles = [];
     ship.reset();
     spawnAsteroids(3 + level);
+  }
+
+  function explode(x: number, y: number, count = 8) {
+    for (let i = 0; i < count; i++) particles.push(new Particle(x, y));
+  }
+
+  function killShip() {
+    explode(ship.x, ship.y, 14);
+    ship.dead = true;
+    tripleTimer = 0;
+    lives--;
+    if (lives <= 0) {
+      state = "gameover";
+    } else {
+      state = "dead";
+      deadTimer = 2;
+    }
+  }
+
+  function detonateNova() {
+    // El nivel termina antes de tiempo: soltar el Disparo Triple si aún no salió
+    if (levelKills < dropAt) {
+      const a = asteroids[randInt(0, asteroids.length - 1)];
+      pickups.push(new Pickup(a.x, a.y));
+      levelKills = dropAt;
+    }
+    for (const a of asteroids) {
+      score += POINTS[a.size];
+      explode(a.x, a.y, a.size * 5);
+    }
+    asteroids = [];
+    hasNova = false;
+    novaFx = { x: ship.x, y: ship.y, t: NOVA_FX_TIME };
+  }
+
+  // ── Actualización ───────────────────────────────────────────────────────────
+  function update(dt: number) {
+    // Se consume siempre para que una pulsación anterior no detone la bomba después
+    const novaPressed = pressed("KeyB");
+
+    if (state === "gameover") {
+      particles.forEach((p) => p.update(dt));
+      particles = particles.filter((p) => !p.dead);
+      return;
+    }
+
+    if (state === "dead") {
+      deadTimer -= dt;
+      particles.forEach((p) => p.update(dt));
+      particles = particles.filter((p) => !p.dead);
+      asteroids.forEach((a) => a.update(dt));
+      if (deadTimer <= 0) {
+        state = "playing";
+        ship.reset();
+      }
+      return;
+    }
+
+    tripleTimer = Math.max(0, tripleTimer - dt);
+    if (novaFx && (novaFx.t -= dt) <= 0) novaFx = null;
+
+    // Disparar
+    if (pressed("Space")) {
+      bullets.push(...ship.tryShoot(tripleTimer > 0));
+    }
+
+    ship.update(dt, keys);
+    bullets.forEach((b) => b.update(dt));
+    asteroids.forEach((a) => a.update(dt));
+    particles.forEach((p) => p.update(dt));
+
+    bullets = bullets.filter((b) => !b.dead);
+    particles = particles.filter((p) => !p.dead);
+
+    // Ítem: caducidad y recogida
+    pickups.forEach((p) => p.update(dt));
+    for (const p of pickups) {
+      if (!p.dead && dist(ship, p) < ship.radius + p.radius) {
+        p.dead = true;
+        if (p.type === "nova") hasNova = true;
+        else tripleTimer = TRIPLE_DURATION;
+      }
+    }
+    pickups = pickups.filter((p) => !p.dead);
+
+    // Bala vs asteroide
+    const newAsteroids: Asteroid[] = [];
+    for (const b of bullets) {
+      for (const a of asteroids) {
+        if (!a.dead && !b.dead && dist(b, a) < a.radius) {
+          b.dead = true;
+          a.dead = true;
+          score += POINTS[a.size];
+          explode(a.x, a.y, a.size * 5);
+          newAsteroids.push(...a.split());
+          levelKills++;
+          if (levelKills === dropAt) pickups.push(new Pickup(a.x, a.y));
+          if (levelKills === novaDropAt)
+            pickups.push(new Pickup(a.x, a.y, "nova"));
+        }
+      }
+    }
+    asteroids = asteroids.filter((a) => !a.dead).concat(newAsteroids);
+    bullets = bullets.filter((b) => !b.dead);
+
+    // Bomba Nova
+    if (novaPressed && hasNova && asteroids.length > 0) detonateNova();
+
+    // Nave vs asteroide
+    if (ship.invincible <= 0) {
+      for (const a of asteroids) {
+        if (dist(ship, a) < ship.radius + a.radius * 0.82) {
+          killShip();
+          break;
+        }
+      }
+    }
+
+    // Nivel completado (espera a que termine la onda de la Nova)
+    if (asteroids.length === 0 && !novaFx) nextLevel();
   }
 
   initGame();
