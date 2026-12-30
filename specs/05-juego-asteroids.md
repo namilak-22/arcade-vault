@@ -1,6 +1,6 @@
 # SPEC 05 — Primer juego real: Asteroids
 
-> **Status:** Aprobrado
+> **Status:** Aprobado
 > **Depends on:** SPEC 01
 > **Date:** 2026-12-30
 > **Objective:** Hacer jugable ROCAS en el reproductor portando el Asteroids de `references/started-games/01-asteroids` a un motor TypeScript.
