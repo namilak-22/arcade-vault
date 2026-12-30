@@ -758,9 +758,12 @@
   /* Scanlines y viñeta por encima del canvas */
   .crt.has-engine .crt-screen::before,
   .crt.has-engine .crt-screen::after { z-index: 1; }
-  /* 230px: navegación, barra y márgenes sobre la pantalla. 48px: padding del CRT. */
+  html[data-engine] .av-player { margin-block: 24px 0; padding-bottom: 8px; }
+  html[data-engine] #root > footer { display: none; }
+  /* 295px: todo lo que no es pantalla (navegación, barra, márgenes y marco del CRT).
+     48px: padding lateral del CRT. */
   .crt.has-engine {
-    max-width: calc((100dvh - 230px) * 4 / 3 + 48px);
+    max-width: calc((100dvh - 295px) * 4 / 3 + 48px);
     margin-inline: auto;
   }
 

@@ -52,6 +52,16 @@ export default function GamePlayer({ game }: { game: Game }) {
     };
   }, []);
 
+  // Sin pie ni márgenes grandes la página no se desplaza y el menú no tapa la barra.
+  // El atributo se quita al ocultar la ruta.
+  useLayoutEffect(() => {
+    if (!definition) return;
+    document.documentElement.dataset.engine = "";
+    return () => {
+      delete document.documentElement.dataset.engine;
+    };
+  }, [definition]);
+
   return (
     <div className="av-player fade-in">
       <div className="player-hud">
