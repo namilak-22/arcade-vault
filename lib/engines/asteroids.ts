@@ -1,5 +1,7 @@
 // Porte de references/started-games/01-asteroids/game.js.
 
+import type { CreateEngine } from "./types";
+
 const W = 800;
 const H = 600;
 
@@ -324,3 +326,84 @@ class Pickup {
     ctx.restore();
   }
 }
+
+// ── Motor ─────────────────────────────────────────────────────────────────────
+type GameState = "playing" | "dead" | "gameover";
+
+export const createAsteroids: CreateEngine = (canvas, callbacks) => {
+  // Estado de la partida
+  let ship: Ship;
+  let bullets: Bullet[];
+  let asteroids: Asteroid[];
+  let particles: Particle[];
+  let score: number;
+  let lives: number;
+  let level: number;
+  let state: GameState;
+  let deadTimer: number;
+  let tripleTimer: number; // segundos restantes de Disparo Triple
+  let pickups: Pickup[];
+  let levelKills: number; // asteroides destruidos en el nivel actual
+  let dropAt: number; // número de destrucción que suelta el ítem
+  let hasNova: boolean; // bomba guardada
+  let novaLevel: number; // nivel de la partida en el que sale la Nova
+  let novaDropAt: number; // número de destrucción que la suelta (0 = no sale)
+  let novaFx: { x: number; y: number; t: number } | null; // onda expansiva activa
+
+  function spawnAsteroids(count: number) {
+    const SAFE_DIST = 130;
+    // Cada asteroide grande da 7 destrucciones (1 + 2 + 4). Se excluye la última
+    // para que el ítem no salga justo al cambiar de nivel.
+    levelKills = 0;
+    dropAt = randInt(1, count * 7 - 1);
+    novaDropAt = 0;
+    if (level === novaLevel) {
+      do {
+        novaDropAt = randInt(1, count * 7 - 1);
+      } while (novaDropAt === dropAt);
+    }
+    for (let i = 0; i < count; i++) {
+      let x: number, y: number;
+      do {
+        x = rand(0, W);
+        y = rand(0, H);
+      } while (Math.hypot(x - W / 2, y - H / 2) < SAFE_DIST);
+      asteroids.push(new Asteroid(x, y, 3));
+    }
+  }
+
+  function initGame() {
+    ship = new Ship();
+    bullets = [];
+    asteroids = [];
+    particles = [];
+    score = 0;
+    lives = 3;
+    level = 1;
+    state = "playing";
+    tripleTimer = 0;
+    pickups = [];
+    hasNova = false;
+    novaFx = null;
+    novaLevel = randInt(1, 3);
+    spawnAsteroids(4);
+  }
+
+  function nextLevel() {
+    level++;
+    bullets = [];
+    particles = [];
+    ship.reset();
+    spawnAsteroids(3 + level);
+  }
+
+  initGame();
+
+  return {
+    // pause, resume y destroy se completan junto con el bucle y el teclado.
+    pause: () => {},
+    resume: () => {},
+    restart: initGame,
+    destroy: () => {},
+  };
+};
