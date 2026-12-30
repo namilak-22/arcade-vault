@@ -2,15 +2,15 @@
 
 import { useMemo, useState } from "react";
 import GameCard from "@/components/game-card";
-import { CATS, GAMES } from "@/lib/games";
+import { CATS, type Game } from "@/lib/games";
 
-export default function Library() {
+export default function Library({ games }: { games: Game[] }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<(typeof CATS)[number]>("TODOS");
 
   const filtered = useMemo(() => {
-    return GAMES.filter((g) => (cat === "TODOS" || g.cat === cat) && g.title.toLowerCase().includes(q.toLowerCase()));
-  }, [q, cat]);
+    return games.filter((g) => (cat === "TODOS" || g.cat === cat) && g.title.toLowerCase().includes(q.toLowerCase()));
+  }, [games, q, cat]);
 
   return (
     <div className="fade-in">
