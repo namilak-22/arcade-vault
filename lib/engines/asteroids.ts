@@ -327,10 +327,30 @@ class Pickup {
   }
 }
 
+// ── Vidas ─────────────────────────────────────────────────────────────────────
+function drawLifeIcon(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-Math.PI / 2);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1.2;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(9, 0);
+  ctx.lineTo(-6, -5);
+  ctx.lineTo(-3, 0);
+  ctx.lineTo(-6, 5);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
 // ── Motor ─────────────────────────────────────────────────────────────────────
 type GameState = "playing" | "dead" | "gameover";
 
 export const createAsteroids: CreateEngine = (canvas, callbacks) => {
+  const ctx = canvas.getContext("2d")!;
+
   // Estado de la partida
   let ship: Ship;
   let bullets: Bullet[];
@@ -525,6 +545,51 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
 
     // Nivel completado (espera a que termine la onda de la Nova)
     if (asteroids.length === 0 && !novaFx) nextLevel();
+  }
+
+  // ── Dibujo ──────────────────────────────────────────────────────────────────
+  // Puntuación, nivel y fin de partida los muestra el reproductor.
+  function drawHUD() {
+    ctx.font = "15px monospace";
+
+    for (let i = 0; i < lives; i++) drawLifeIcon(ctx, W - 16 - i * 22, 18);
+
+    if (tripleTimer > 0) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0ff";
+      ctx.fillText(`DISPARO TRIPLE  ${Math.ceil(tripleTimer)}s`, W / 2, 48);
+    }
+
+    if (hasNova && state !== "gameover") {
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#fa0";
+      ctx.fillText("NOVA [B]", 14, 48);
+    }
+  }
+
+  function drawNova(fx: { x: number; y: number; t: number }) {
+    const p = 1 - fx.t / NOVA_FX_TIME; // progreso 0 → 1
+    ctx.fillStyle = `rgba(255,170,0,${(0.35 * (1 - p)).toFixed(2)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = `rgba(255,170,0,${(1 - p).toFixed(2)})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(fx.x, fx.y, p * Math.hypot(W, H), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function draw() {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, W, H);
+
+    particles.forEach((p) => p.draw(ctx));
+    asteroids.forEach((a) => a.draw(ctx));
+    if (state !== "gameover") pickups.forEach((p) => p.draw(ctx));
+    bullets.forEach((b) => b.draw(ctx));
+    ship.draw(ctx);
+    if (novaFx) drawNova(novaFx);
+
+    drawHUD();
   }
 
   initGame();
