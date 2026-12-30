@@ -290,6 +290,21 @@
     50% { box-shadow: 0 0 20px var(--cyan), inset 0 0 12px rgba(0,245,255,0.45); }
   }
 
+  /* ===== load error ===== */
+  .av-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 96px 24px;
+    text-align: center;
+  }
+  .av-error h1 { margin: 0; font-size: clamp(18px, 4vw, 28px); line-height: 1.5; }
+  .av-error p { margin: 0; color: var(--ink-dim); line-height: 1.7; }
+  .av-error .btn:focus-visible { outline: 2px solid var(--yellow); outline-offset: 4px; }
+
   /* ===== hero / library ===== */
   .av-hero {
     padding: 64px 32px 32px;
