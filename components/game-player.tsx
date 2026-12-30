@@ -37,17 +37,28 @@ export default function GamePlayer({ game }: { game: Game }) {
     return () => clearInterval(t);
   }, [definition, over, paused]);
 
-  const restart = () => {
+  // El motor sigue a la interfaz: se detiene en pausa y con el modal abierto.
+  useEffect(() => {
+    if (paused || over) engineRef.current?.pause();
+    else engineRef.current?.resume();
+  }, [paused, over]);
+
+  const resetScreen = () => {
     setRun(INITIAL_RUN);
     setPaused(false);
     setOver(false);
     setSaved(false);
   };
 
+  const restart = () => {
+    resetScreen();
+    engineRef.current?.restart();
+  };
+
   // Con cacheComponents la ruta oculta conserva su estado: se reinicia al salir.
   useLayoutEffect(() => {
     return () => {
-      restart();
+      resetScreen();
       setEditedName(null);
     };
   }, []);
@@ -74,8 +85,9 @@ export default function GamePlayer({ game }: { game: Game }) {
           <div className="hud-stat level"><div className="l">Nivel</div><div className="v">{String(level).padStart(2, "0")}</div></div>
         </div>
         <div className="hud-actions">
-          <button className="btn yellow" onClick={() => setPaused((p) => !p)}>{paused ? "REANUDAR" : "PAUSA"}</button>
-          <button className="btn magenta" onClick={() => setOver(true)}>FIN</button>
+          {/* Se quita el foco para que Espacio no vuelva a pulsar el botón. */}
+          <button className="btn yellow" onClick={(e) => { e.currentTarget.blur(); setPaused((p) => !p); }}>{paused ? "REANUDAR" : "PAUSA"}</button>
+          <button className="btn magenta" onClick={(e) => { e.currentTarget.blur(); setOver(true); }}>FIN</button>
           <button className="btn ghost" onClick={() => router.push(`/juegos/${game.id}`)}>SALIR</button>
         </div>
       </div>
@@ -87,7 +99,7 @@ export default function GamePlayer({ game }: { game: Game }) {
               gameId={game.id}
               engineRef={engineRef}
               onStats={setRun}
-              onGameOver={() => {}} // el fin de partida abre el modal en el paso 10
+              onGameOver={() => setOver(true)}
             />
           ) : (
             <div className="game-arena">
