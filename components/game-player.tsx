@@ -1,36 +1,44 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import GameCanvas from "@/components/game-canvas";
+import { ENGINES } from "@/lib/engines/registry";
+import type { EngineStats, GameEngine } from "@/lib/engines/types";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
 import { saveScore } from "@/lib/storage";
 
+const INITIAL_RUN: EngineStats = { score: 0, level: 1, lives: 3 };
+
 export default function GamePlayer({ game }: { game: Game }) {
   const router = useRouter();
   const user = useUser();
-  // Puntuación y nivel cambian juntos en cada pulso del temporizador.
-  const [{ score, level }, setRun] = useState({ score: 0, level: 1 });
+  // Los juegos sin motor siguen con la partida simulada.
+  const definition = ENGINES[game.id];
+  const engineRef = useRef<GameEngine | null>(null);
+  // Puntuación, nivel y vidas los da el motor o el temporizador.
+  const [{ score, level, lives }, setRun] = useState(INITIAL_RUN);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
   const [saved, setSaved] = useState(false);
   const [editedName, setEditedName] = useState<string | null>(null);
   const name = editedName ?? (user ? user.name : "INVITADO");
-  const lives = 3;
+  const showLives = lives !== undefined && !definition?.livesInCanvas;
 
   useEffect(() => {
-    if (over || paused) return;
+    if (definition || over || paused) return;
     const t = setInterval(() => {
       setRun((run) => {
         const next = run.score + Math.floor(10 + Math.random() * 90);
-        return { score: next, level: next % 2500 < 100 ? run.level + 1 : run.level };
+        return { ...run, score: next, level: next % 2500 < 100 ? run.level + 1 : run.level };
       });
     }, 220);
     return () => clearInterval(t);
-  }, [over, paused]);
+  }, [definition, over, paused]);
 
   const restart = () => {
-    setRun({ score: 0, level: 1 });
+    setRun(INITIAL_RUN);
     setPaused(false);
     setOver(false);
     setSaved(false);
@@ -50,7 +58,9 @@ export default function GamePlayer({ game }: { game: Game }) {
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat"><div className="l">Jugador</div><div className="v" style={{ color: "var(--ink)" }}>{name}</div></div>
           <div className="hud-stat"><div className="l">Puntuación</div><div className="v">{score.toLocaleString("es-ES")}</div></div>
-          <div className="hud-stat lives"><div className="l">Vidas</div><div className="v">{"♥ ".repeat(lives).trim() || "—"}</div></div>
+          {showLives && (
+            <div className="hud-stat lives"><div className="l">Vidas</div><div className="v">{"♥ ".repeat(lives).trim() || "—"}</div></div>
+          )}
           <div className="hud-stat level"><div className="l">Nivel</div><div className="v">{String(level).padStart(2, "0")}</div></div>
         </div>
         <div className="hud-actions">
@@ -60,15 +70,24 @@ export default function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
-      <div className="crt">
+      <div className={definition ? "crt has-engine" : "crt"}>
         <div className="crt-screen">
-          <div className="game-arena">
-            <div className="grid-floor"></div>
-            <div className="enemy e1"></div>
-            <div className="enemy e2"></div>
-            <div className="enemy e3"></div>
-            <div className="player-ship"></div>
-          </div>
+          {definition ? (
+            <GameCanvas
+              gameId={game.id}
+              engineRef={engineRef}
+              onStats={setRun}
+              onGameOver={() => {}} // el fin de partida abre el modal en el paso 10
+            />
+          ) : (
+            <div className="game-arena">
+              <div className="grid-floor"></div>
+              <div className="enemy e1"></div>
+              <div className="enemy e2"></div>
+              <div className="enemy e3"></div>
+              <div className="player-ship"></div>
+            </div>
+          )}
           {paused && (
             <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
               <div>
