@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { formatDate } from "@/lib/format-date";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export type ScoreRow = {
@@ -7,13 +8,6 @@ export type ScoreRow = {
   score: number;
   date: string; // DD/MM/AAAA, UTC
 };
-
-const dateFormat = new Intl.DateTimeFormat("es-ES", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 // Una fila por partida. En empate gana la más antigua.
 // Lanza el error para que no quede guardado en la caché.
@@ -38,6 +32,6 @@ export async function getTopScores(
     rank: i + 1,
     name: row.name,
     score: row.score,
-    date: dateFormat.format(new Date(row.created_at)),
+    date: formatDate(row.created_at),
   }));
 }

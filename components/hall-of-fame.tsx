@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import RetryButton from "@/components/retry-button";
 import type { Game } from "@/lib/games";
 import type { ScoreRow } from "@/lib/leaderboard";
+import { getMyBest, toPlayerName } from "@/lib/my-best";
+import { useUser } from "@/lib/session";
 
 // Orden visual del podio: plata, oro, bronce.
 const PODIUM = [
@@ -38,6 +40,28 @@ export default function HallOfFame({
   const router = useRouter();
   const [tab, setTab] = useState(games[0].id);
   const rows = rankings[tab];
+  const game = games.find((g) => g.id === tab)!;
+
+  const user = useUser();
+  const player = user ? toPlayerName(user.name) : "";
+  // La marca se guarda con su clave para no enseñar la de otra pestaña o sesión.
+  const key = `${tab}|${player}`;
+  const [mine, setMine] = useState<{ key: string; row: ScoreRow | null }>();
+  const myRow = player && mine?.key === key ? mine.row : null;
+
+  // Se repite al cambiar el ranking y al volver a la ruta, que sigue montada.
+  useEffect(() => {
+    if (!player) return;
+    let current = true;
+    getMyBest(tab, player)
+      .catch(() => null)
+      .then((row) => {
+        if (current) setMine({ key, row });
+      });
+    return () => {
+      current = false;
+    };
+  }, [tab, player, key, rankings]);
 
   return (
     <div className="av-hall fade-in">
@@ -92,6 +116,17 @@ export default function HallOfFame({
                 <div className="dt">{r.date}</div>
               </div>
             ))}
+            {myRow && (
+              <>
+                <div className="tr you-label">▸ TU MEJOR MARCA EN {game.title}</div>
+                <div className="tr you" style={{ animationDelay: `${rows.length * 50 + 50}ms` }}>
+                  <div className="rk" style={{ color: "var(--yellow)" }}>#{String(myRow.rank).padStart(2, "0")}</div>
+                  <div className="pl" style={{ color: "var(--yellow)" }}>{myRow.name}</div>
+                  <div className="sc" style={{ color: "var(--yellow)", textShadow: "0 0 6px rgba(245,255,0,0.5)" }}>{myRow.score.toLocaleString("es-ES")}</div>
+                  <div className="dt">{myRow.date}</div>
+                </div>
+              </>
+            )}
           </div>
         </>
       )}
