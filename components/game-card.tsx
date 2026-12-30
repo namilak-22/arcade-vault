@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, type MouseEvent } from "react";
-import type { CatalogGame } from "@/lib/catalog";
+import type { Game } from "@/lib/games";
 
-export default function GameCard({ game }: { game: CatalogGame }) {
+export default function GameCard({ game }: { game: Game }) {
   const router = useRouter();
   const tiltRef = useRef<HTMLDivElement>(null);
 

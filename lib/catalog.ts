@@ -3,15 +3,9 @@ import type { Category, Game } from "@/lib/games";
 import type { Tables } from "@/lib/supabase/database.types";
 import { createPublicClient } from "@/lib/supabase/public";
 
-// Temporal: pasa a ser `Game` cuando desaparezca el array GAMES.
-export type CatalogGame = Omit<Game, "best" | "plays"> & {
-  best: number | null;
-  plays: number;
-};
-
 // Postgres marca como opcionales todas las columnas de una vista, aunque en
 // `games` sean obligatorias. `cat` y `color` los garantizan sus `check`.
-function toGame(row: Tables<"game_stats">): CatalogGame {
+function toGame(row: Tables<"game_stats">): Game {
   return {
     id: row.id!,
     title: row.title!,
@@ -19,14 +13,14 @@ function toGame(row: Tables<"game_stats">): CatalogGame {
     long: row.long!,
     cat: row.cat as Category,
     cover: row.cover!,
-    color: row.color as CatalogGame["color"],
+    color: row.color as Game["color"],
     best: row.best,
     plays: row.plays!,
   };
 }
 
 // Lanza el error para que no quede guardado en la caché.
-export async function getGames(): Promise<CatalogGame[]> {
+export async function getGames(): Promise<Game[]> {
   "use cache";
   cacheTag("games", "scores");
   cacheLife("minutes");
@@ -40,7 +34,7 @@ export async function getGames(): Promise<CatalogGame[]> {
   return data.map(toGame);
 }
 
-export async function getGame(id: string): Promise<CatalogGame | undefined> {
+export async function getGame(id: string): Promise<Game | undefined> {
   const games = await getGames();
   return games.find((game) => game.id === id);
 }

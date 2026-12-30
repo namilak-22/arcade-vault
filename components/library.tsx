@@ -2,10 +2,9 @@
 
 import { useMemo, useState } from "react";
 import GameCard from "@/components/game-card";
-import type { CatalogGame } from "@/lib/catalog";
-import { CATS } from "@/lib/games";
+import { CATS, type Game } from "@/lib/games";
 
-export default function Library({ games }: { games: CatalogGame[] }) {
+export default function Library({ games }: { games: Game[] }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<(typeof CATS)[number]>("TODOS");
 

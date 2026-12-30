@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import type { CatalogGame } from "@/lib/catalog";
+import type { Game } from "@/lib/games";
 import { seededScores } from "@/lib/scores";
 import { useUser } from "@/lib/session";
 
-export default function HallOfFame({ games }: { games: CatalogGame[] }) {
+export default function HallOfFame({ games }: { games: Game[] }) {
   const router = useRouter();
   const user = useUser();
   const [tab, setTab] = useState(games[0].id);

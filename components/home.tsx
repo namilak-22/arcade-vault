@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { FeatureIcon, FloatingSilhouettes, type FeatureIconKind } from "@/components/home-icons";
-import type { CatalogGame } from "@/lib/catalog";
 import type { Game } from "@/lib/games";
 
 const FEATURES: { i: FeatureIconKind; t: string; d: string; c: string }[] = [
@@ -49,7 +48,7 @@ function MiniCard({ game, onClick }: { game: Pick<Game, "title" | "cat" | "cover
   );
 }
 
-export default function Home({ games }: { games: CatalogGame[] }) {
+export default function Home({ games }: { games: Game[] }) {
   const router = useRouter();
   const homeRef = useRef<HTMLDivElement>(null);
 
