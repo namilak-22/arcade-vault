@@ -18,9 +18,9 @@ Hecha con Next.js 16, React 19, Tailwind CSS 4, Supabase y Resend.
 
 ### Juegos
 
-Solo aparecen los juegos marcados como activos en la base de datos. Hoy tienen motor **ROCAS** y **CAÍDA**.
+Solo aparecen los juegos marcados como activos en la base de datos. Hoy tienen motor **ROCAS**, **CAÍDA** y **BLOQUE BUSTER**.
 
-Los dos necesitan teclado. En pantallas táctiles se muestra un aviso. En ambos, `P` pausa y reanuda.
+Los tres necesitan teclado. BLOQUE BUSTER admite además el ratón. En pantallas táctiles se muestra un aviso. En los tres, `P` pausa y reanuda.
 
 #### ROCAS
 
@@ -44,6 +44,18 @@ Un juego de piezas que caen, con power-ups (Bomba, Rayo, Tinte, Gravedad y Conge
 | `Enter`   | Empezar          |                          |
 
 El botón `SKIN` de la barra del reproductor cambia entre Retro, Neon, Pastel y Pixel art, también durante la partida. La elección se guarda en el navegador.
+
+#### BLOQUE BUSTER
+
+Rebota la pelota para romper los muros de 5 niveles. Los bloques grises aguantan dos golpes. Se empieza con 3 vidas, cada nivel completado del 1 al 4 da una más (máximo 5) y el juego suena.
+
+| Tecla o gesto    | Acción                               |
+| ---------------- | ------------------------------------ |
+| `←` `→`, `A` `D` | Mover la paleta                      |
+| Mover el ratón   | La paleta sigue al cursor            |
+| `Espacio`, clic  | Sacar y continuar al siguiente nivel |
+
+Sprites de Petraheim.
 
 ### Limitaciones actuales
 
@@ -74,6 +86,7 @@ Crea un proyecto en Supabase y aplica las migraciones de `supabase/migrations/`.
 2. `20261230180543_juegos_iniciales.sql`
 3. `20261230220727_juegos_activos.sql`
 4. `20261231170200_activar_caida.sql`
+5. `20261231201723_activar_bloque_buster.sql`
 
 **B. Con la CLI:** `TU_PROJECT_REF` es el identificador que aparece en la URL del proyecto. La CLI puede pedir la contraseña de la base de datos.
 
