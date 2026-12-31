@@ -6,11 +6,10 @@ import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
 import KeyboardNotice from "@/components/keyboard-notice";
 import { useHydrated, useIsTouch } from "@/lib/device";
+import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
-
-const INITIAL_RUN: EngineStats = { score: 0, level: 1, lives: 3 };
 
 export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> }) {
   const router = useRouter();
@@ -21,8 +20,9 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const needsKeyboard = isTouch;
   // El motor no se crea hasta saber si el navegador es táctil.
   const hasCanvas = hydrated && !needsKeyboard;
-  // Puntuación, nivel y vidas los da el motor.
-  const [{ score, level, lives }, setRun] = useState(INITIAL_RUN);
+  // Puntuación, nivel y vidas los da el motor. Hasta entonces (null), la barra usa los de ENGINES.
+  const [run, setRun] = useState<EngineStats | null>(null);
+  const { score, level, lives } = run ?? { score: 0, level: 1, lives: ENGINES[game.id]?.lives };
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -59,7 +59,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   }, [needsKeyboard, over]);
 
   const resetScreen = () => {
-    setRun(INITIAL_RUN);
+    setRun(null);
     setPaused(false);
     setOver(false);
     setSaveStatus("idle");

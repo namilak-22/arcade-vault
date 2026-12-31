@@ -23,6 +23,8 @@ Cambios respecto a specs anteriores:
 | ------------------------------------------------ | -------------------------------------------------------- |
 | La barra empieza con 3 vidas en cualquier juego. | Las vidas iniciales las declara cada juego en `ENGINES`. |
 | Ningún juego tiene pantalla previa a la partida. | CAÍDA muestra un selector de nivel dentro del canvas.    |
+| La pausa siempre muestra el panel del reproductor. | Un juego puede declarar en `ENGINES` que dibuja su pausa. |
+| El motor solo recibe `pause()` al abrirse el modal. | Además recibe `finish()`, si lo implementa.             |
 
 ## Scope
 
@@ -31,7 +33,9 @@ Cambios respecto a specs anteriores:
 - Motor en `lib/engines/tetris.ts` (`createTetris`) y su clave `caida` en `ENGINES`.
 - Selector de nivel inicial (1–10) dentro del canvas.
 - Las 7 piezas estándar, la tuerca, los cinco power-ups y el comodín.
-- Aspecto fijo con la skin Neon del original.
+- Las cuatro skins del original (Retro, Neon, Pastel y Pixel art), solo en tema oscuro, con Neon por defecto.
+- Selector de skin dentro del canvas, al inicio y durante la pausa, con la preferencia en `localStorage`.
+- Pantalla de pausa propia dibujada en el canvas.
 - Vidas iniciales opcionales en `EngineDefinition`.
 - Migración que activa la fila `caida`.
 - Puntuaciones y rankings con lo que ya existe.
@@ -42,7 +46,7 @@ Cambios respecto a specs anteriores:
 - Controles táctiles y mando.
 - Protección contra trampas.
 - Sonido.
-- Las skins Retro, Pastel y Pixel art, el tema claro y sus selectores.
+- El tema claro y su switch.
 - Mejor combo y líneas máximas del original.
 
 ## Data model
@@ -56,16 +60,24 @@ export type EngineDefinition = {
   width: number;
   height: number;
   lives?: number; // vidas con las que empieza la barra; sin valor, el juego no tiene vidas
+  drawsPause?: boolean; // el motor dibuja su pausa y el reproductor no pone su panel
+};
+
+export type GameEngine = {
+  // pause, resume, restart y destroy, como hasta ahora
+  finish?: () => void; // el modal de fin está abierto: no atender teclas hasta restart()
 };
 
 // lib/engines/registry.ts
 rocas: { create: createAsteroids, width: 800, height: 600, lives: 3 },
-caida: { create: createTetris, width: 800, height: 600 },
+caida: { create: createTetris, width: 800, height: 600, drawsPause: true },
 ```
 
 ```sql
 update public.games set active = true where id = 'caida';
 ```
+
+La preferencia de skin no va a la base. Se guarda en `localStorage`, clave `av_caida_skin`, con `retro`, `neon`, `pastel` o `pixel`.
 
 ## Reglas del juego
 
@@ -77,51 +89,74 @@ Las de `references/started-games/02-tetris/game.js`: tablero, piezas, probabilid
 - **Vidas:** no tiene. `onStats` no informa `lives`.
 - **Fin de partida:** derrota cuando la pieza nueva colisiona al aparecer. No hay victoria.
 
-### Selector de nivel inicial
+### Selector inicial (nivel y skin)
 
 Es una excepción acordada a «quitar pantallas de inicio» del contrato.
 
 - Aparece al crear el motor y en cada `restart()`.
-- Muestra «NIVEL INICIAL», el número elegido y la ayuda `← →` elegir, `ESPACIO` empezar.
+- Muestra «NIVEL INICIAL» con el número elegido, «SKIN» con su nombre, una muestra de los bloques de las 7 piezas y la ayuda `← →` nivel, `↑ ↓` skin, `ESPACIO` empezar.
 - `←` y `→` cambian el nivel entre 1 y 10, sin dar la vuelta en los extremos.
 - `Espacio` o `Enter` empiezan la partida. No vale una pulsación repetida por mantener la tecla.
 - Mientras se mantenga la tecla con la que se empezó, no hay hard drop.
-- No corre la gravedad. La pausa y `FIN` funcionan igual que en partida: `FIN` abre el modal con 0.
+- No corre la gravedad. La pausa y `FIN` funcionan igual que en partida: `FIN` abre el modal con 0. En pausa el nivel no cambia.
 - La barra muestra puntuación 0 y el nivel elegido, y se actualiza al cambiarlo.
 - El primer valor es 1. Después queda marcado el último elegido, mientras no se salga de la ruta. No se guarda en `localStorage`.
+
+### Skins
+
+Es una excepción acordada a «quitar preferencias en `localStorage`» del contrato.
+
+- Orden: Retro, Neon, Pastel, Pixel art. `↑` pasa a la anterior y `↓` a la siguiente, sin dar la vuelta en los extremos.
+- El cambio se ve al momento y se guarda al momento.
+- El motor lee la preferencia al crearse. Si falta o no es una de las cuatro, usa Neon.
+- Si `localStorage` falla al leer o escribir, el juego sigue y la elección dura mientras viva el motor.
+- El acceso a `localStorage` está solo dentro de `createTetris`.
+- La skin no cambia reglas ni puntuación.
+
+### Pausa propia
+
+Es una excepción acordada a «quitar pantallas de pausa» y a «capturar teclas solo sin pausa» del contrato.
+
+- `pause()` detiene el bucle y dibuja sobre el tablero velado «EN PAUSA», «SKIN» con su nombre, la ayuda `↑ ↓` skin y «PULSA REANUDAR O P PARA CONTINUAR».
+- El tablero, las piezas y `SIGUIENTE` siguen visibles bajo el velo y se redibujan con la skin elegida.
+- En pausa solo actúan `↑` y `↓`. La partida no avanza.
+- El reproductor no muestra su panel «EN PAUSA» si el juego declara `drawsPause`.
+- El reproductor llama a `finish()` al abrirse el modal, por `FIN` o por derrota. Desde entonces el canvas no muestra la pantalla de pausa y no se captura ninguna tecla, hasta `restart()`.
 
 ### Lo que se quita del original
 
 - Pantalla de inicio, menú de pausa, pantalla de game over y sus botones.
 - `P` y `Escape` dentro del juego. La pausa es de la plataforma.
 - Récords, nombre del jugador, combo y líneas máximas.
-- Panel HTML, selector de skin, switch de tema y todo acceso a `document` y `localStorage`.
+- Panel HTML, selector de skin HTML (pasa al canvas), switch de tema y todo acceso a `document`.
 
 ## Controles
 
-| Tecla     | En el selector    | En la partida            |
-| --------- | ----------------- | ------------------------ |
-| `←` `→`   | Cambiar el nivel  | Mover la pieza           |
-| `↑` o `X` | —                 | Rotar en sentido horario |
-| `↓`       | —                 | Bajar una fila |
-| `Espacio` | Empezar           | Caída instantánea        |
-| `Enter`   | Empezar           | —                        |
-| `P`       | Pausar y reanudar | Pausar y reanudar        |
+| Tecla     | En el selector    | En la partida             | En pausa          |
+| --------- | ----------------- | ------------------------- | ----------------- |
+| `←` `→`   | Cambiar el nivel  | Mover la pieza            | —                 |
+| `↑`       | Skin anterior     | Rotar en sentido horario  | Skin anterior     |
+| `↓`       | Skin siguiente    | Bajar una fila            | Skin siguiente    |
+| `X`       | —                 | Rotar en sentido horario  | —                 |
+| `Espacio` | Empezar           | Caída instantánea         | —                 |
+| `Enter`   | Empezar           | —                         | —                 |
+| `P`       | Pausar            | Pausar                    | Reanudar          |
 
 - La entrada se procesa en `keydown` y conserva la repetición de teclas del sistema, como el original. No se copia el sondeo por fotograma de `asteroids.ts`.
-- Sin pausa y sin terminar la partida, se capturan con `preventDefault` solo las teclas que actúan en esa fase: en el selector `←`, `→`, `Espacio` y `Enter`; en la partida `←`, `→`, `↑`, `↓`, `X` y `Espacio`. `P` es de la plataforma.
+- Sin terminar la partida, se capturan con `preventDefault` solo las teclas que actúan en esa fase: en el selector `←`, `→`, `↑`, `↓`, `Espacio` y `Enter`; en la partida `←`, `→`, `↑`, `↓`, `X` y `Espacio`; en pausa `↑` y `↓`. `P` es de la plataforma.
 - Con `Cmd`, `Ctrl` o `Alt` la tecla no se captura.
 
 ## Pantalla
 
 - Canvas de 800×600.
-- Tablero de 300×600 centrado, en `x = 250`, con fondo negro, rejilla y borde dibujados en el canvas.
+- Tablero de 300×600 centrado, en `x = 250`, con fondo, rejilla y borde dibujados en el canvas. El fondo es el `--canvas-bg` de la skin en `style.css`.
 - Panel a la derecha del tablero: `LÍNEAS` y `SIGUIENTE` (cuadro de 120×120).
 - La izquierda queda vacía.
 - Textos en `monospace`, como en `asteroids.ts`. El borde del tablero y los rótulos usan el acento Neon `#00f0ff` de `style.css`.
-- Paleta, bloques, iconos, fantasma y color de la barra de Congelar: los de `SKINS.neon` en tema oscuro.
+- Paleta, bloques, rejilla, iconos, fantasma y color de la barra de Congelar: los de la skin elegida en `SKINS`, en tema oscuro.
+- El borde del tablero y los rótulos no cambian con la skin. Tampoco el resto del sitio.
 - La barra de Congelar mide como máximo el ancho del tablero, no el del canvas.
-- El selector se dibuja sobre el tablero.
+- El selector y la pantalla de pausa se dibujan sobre el tablero.
 - La barra del reproductor muestra puntuación y nivel, sin vidas.
 - `components/keyboard-notice.tsx` no cambia: sus flechas y barra espaciadora ya sirven.
 
@@ -130,13 +165,14 @@ Es una excepción acordada a «quitar pantallas de inicio» del contrato.
 Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 404: los pasos anteriores se comprueban con build y lint.
 
 1. Añadir `lives?` a `EngineDefinition`, declarar `lives: 3` en `rocas` y construir en `components/game-player.tsx` el estado inicial de la barra a partir de `ENGINES[game.id]`, en lugar de `INITIAL_RUN` fijo.
-2. Crear `lib/engines/tetris.ts` con las constantes, las piezas y el estado.
-3. Añadir las reglas, la gravedad y los power-ups.
-4. Añadir el dibujo del tablero, el panel y el selector.
-5. Añadir la entrada, el bucle, `pause`, `resume`, `restart`, `destroy` y los dos avisos.
-6. Registrar el motor en `ENGINES`.
-7. Escribir la migración, mostrarla, esperar confirmación y aplicarla. Desde aquí se puede jugar.
-8. Actualizar `README.md`: en «Juegos», CAÍDA y sus controles (ROCAS ya no es el único); en «Preparar Supabase», la migración nueva.
+2. Añadir `drawsPause?` y `finish?`. En `components/game-player.tsx`, no mostrar el panel de pausa si el juego dibuja la suya y llamar a `finish()` al abrirse el modal.
+3. Crear `lib/engines/tetris.ts` con las constantes, las skins, las piezas y el estado.
+4. Añadir las reglas, la gravedad y los power-ups.
+5. Añadir el dibujo del tablero con las cuatro skins, el panel, el selector y la pantalla de pausa.
+6. Añadir la entrada, la preferencia de skin, el bucle, `pause`, `resume`, `finish`, `restart`, `destroy` y los dos avisos.
+7. Registrar el motor en `ENGINES`.
+8. Escribir la migración, mostrarla, esperar confirmación y aplicarla. Desde aquí se puede jugar.
+9. Actualizar `README.md`: en «Juegos», CAÍDA y sus controles (ROCAS ya no es el único); en «Preparar Supabase», la migración nueva.
 
 ## Acceptance criteria
 
@@ -154,6 +190,15 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 - [ ] Mantener `Espacio` al empezar no deja caer la primera pieza.
 - [ ] Tras `JUGAR DE NUEVO` aparece el selector con el último nivel marcado.
 - [ ] `FIN` en el selector abre el modal con 0.
+
+**Skins y pausa**
+
+- [ ] Sin preferencia guardada, o con un valor no válido, se usa Neon.
+- [ ] `↑` y `↓` cambian entre las cuatro skins en el selector y en pausa, y el cambio se ve al momento.
+- [ ] La skin elegida se mantiene tras `JUGAR DE NUEVO` y tras recargar la página.
+- [ ] En pausa aparece la pantalla del canvas y no el panel del reproductor; `←`, `→`, `X` y `Espacio` no mueven nada.
+- [ ] Con el modal abierto no se ve la pantalla de pausa, `↑` y `↓` no cambian la skin y en el nombre funcionan las flechas.
+- [ ] ROCAS sigue mostrando el panel «EN PAUSA» del reproductor.
 
 **Juego**
 
@@ -196,7 +241,10 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 - **Sí:** conservar tuerca y power-ups.
 - **Sí:** selector de nivel antes de cada partida. **No:** solo al entrar, ni siempre nivel 1.
 - **Sí:** puntos multiplicados por el nivel como en el original, para premiar el riesgo. **No:** multiplicador contado desde 1.
-- **Sí:** skin Neon fija, acorde con el sitio. **Sí:** selector de skins se mantenga y en el inicio del juego se pueda elegir el tema en el canvas y que en la pausa igual este el selector del tema, esto a nivel del canvas del juego y que se guarde su preferencia del skin en el local storage.
+- **Sí:** las cuatro skins del original, con selector en el canvas al inicio y en pausa, y preferencia guardada. **No:** skin fija.
+- **Sí:** solo tema oscuro, como el sitio. **No:** switch claro/oscuro.
+- **Sí:** pausa dibujada por el motor, declarada en `ENGINES`. **No:** botones de skin en el panel HTML.
+- **Sí:** `finish()` para distinguir el modal de la pausa. **No:** que el motor lo deduzca del elemento con el foco.
 - **Sí:** tablero centrado con panel lateral. **No:** leyenda de teclas en el canvas.
 - **Sí:** vidas iniciales en `ENGINES`. **No:** condicionar `game-player.tsx` por el id del juego.
 - **Sí:** ignorar atajos con `Cmd`, `Ctrl` o `Alt`, para no bloquear los del navegador.
@@ -207,11 +255,12 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 | ------------------------------------------------------------------------- | ----------------------------------------------- |
 | Empezar en nivel 10 da 10 veces más puntos por línea en un ranking común. | Aceptado: es la regla del original.             |
 | La tecla que confirma el selector provoca una caída instantánea.          | Ignorar la repetición y exigir soltar la tecla. |
+| El motor confunde el modal con la pausa y captura teclas del nombre.      | `finish()` al abrirse el modal.                 |
 | Los iconos emoji cambian de aspecto según el sistema.                     | Aceptado, igual que en el original.             |
 
 ## Qué **no** incluye este spec
 
 - Otros juegos.
-- Sonido, controles táctiles y otras skins.
+- Sonido, controles táctiles y tema claro.
 
 Cada uno, si llega, va en su propio spec.

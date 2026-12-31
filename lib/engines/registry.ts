@@ -7,5 +7,6 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     create: createAsteroids,
     width: 800,
     height: 600,
+    lives: 3,
   },
 };

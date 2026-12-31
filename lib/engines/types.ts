@@ -22,4 +22,5 @@ export type EngineDefinition = {
   create: CreateEngine;
   width: number;
   height: number;
+  lives?: number; // vidas con las que empieza la barra; sin valor, el juego no tiene vidas
 };
