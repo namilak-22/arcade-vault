@@ -6,7 +6,6 @@ import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
 import KeyboardNotice from "@/components/keyboard-notice";
 import { useHydrated, useIsTouch } from "@/lib/device";
-import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
@@ -32,7 +31,6 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const runRef = useRef(0);
   const [editedName, setEditedName] = useState<string | null>(null);
   const name = editedName ?? (user ? user.name : "INVITADO");
-  const showLives = lives !== undefined && !ENGINES[game.id]?.livesInCanvas;
 
   // El motor sigue a la interfaz: se detiene en pausa y con el modal abierto.
   useEffect(() => {
@@ -114,7 +112,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat"><div className="l">Jugador</div><div className="v" style={{ color: "var(--ink)" }}>{name}</div></div>
           <div className="hud-stat"><div className="l">Puntuación</div><div className="v">{score.toLocaleString("es-ES")}</div></div>
-          {showLives && (
+          {lives !== undefined && (
             <div className="hud-stat lives"><div className="l">Vidas</div><div className="v">{"♥ ".repeat(lives).trim() || "—"}</div></div>
           )}
           <div className="hud-stat level"><div className="l">Nivel</div><div className="v">{String(level).padStart(2, "0")}</div></div>

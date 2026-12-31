@@ -22,5 +22,4 @@ export type EngineDefinition = {
   create: CreateEngine;
   width: number;
   height: number;
-  livesInCanvas?: boolean; // la barra no muestra las vidas
 };
