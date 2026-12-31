@@ -10,7 +10,7 @@ export type GameEngine = {
   resume: () => void;
   restart: () => void; // partida nueva, sin pausa
   destroy: () => void; // detiene el bucle y quita los listeners
-  finish?: () => void; // el modal de fin está abierto: no atender teclas hasta restart()
+  setSkin?: (id: string) => void; // cambia el aspecto y redibuja, también en pausa
 };
 
 export type CreateEngine = (
@@ -24,5 +24,6 @@ export type EngineDefinition = {
   width: number;
   height: number;
   lives?: number; // vidas con las que empieza la barra; sin valor, el juego no tiene vidas
-  drawsPause?: boolean; // el motor dibuja su pausa y el reproductor no pone su panel
+  skins?: { id: string; name: string }[]; // sin valor, la barra no tiene botón de skin
+  defaultSkin?: string;
 };

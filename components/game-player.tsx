@@ -10,6 +10,7 @@ import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
+import { storeSkin, useStoredSkin } from "@/lib/skin";
 
 export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> }) {
   const router = useRouter();
@@ -32,12 +33,25 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const [editedName, setEditedName] = useState<string | null>(null);
   const name = editedName ?? (user ? user.name : "INVITADO");
 
+  // Sin skins en ENGINES, skin queda sin valor y la barra no tiene botón.
+  const { skins, defaultSkin } = ENGINES[game.id] ?? {};
+  const storedSkin = useStoredSkin(game.id);
+  const skin =
+    skins?.find((s) => s.id === storedSkin) ?? skins?.find((s) => s.id === defaultSkin) ?? skins?.[0];
+
+  useEffect(() => {
+    if (skin) engineRef.current?.setSkin?.(skin.id);
+  }, [skin, hasCanvas]);
+
+  const nextSkin = () => {
+    if (!skins || !skin) return;
+    storeSkin(game.id, skins[(skins.indexOf(skin) + 1) % skins.length].id);
+  };
+
   // El motor sigue a la interfaz: se detiene en pausa y con el modal abierto.
   useEffect(() => {
     if (paused || over) engineRef.current?.pause();
     else engineRef.current?.resume();
-    // Después de pause(): el motor distingue así el modal de una pausa.
-    if (over) engineRef.current?.finish?.();
   }, [paused, over, hasCanvas]);
 
   // Tecla P y pausa al ocultar la pestaña.
@@ -121,6 +135,9 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         </div>
         <div className="hud-actions">
           {/* Se quita el foco para que Espacio no vuelva a pulsar el botón. */}
+          {skin && (
+            <button className="btn skin" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); nextSkin(); }}>SKIN: {skin.name.toUpperCase()}</button>
+          )}
           <button className="btn yellow" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); setPaused((p) => !p); }}>{paused ? "REANUDAR" : "PAUSA"}</button>
           <button className="btn magenta" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); setOver(true); }}>FIN</button>
           <button className="btn ghost" onClick={() => router.push(`/juegos/${game.id}`)}>SALIR</button>
@@ -141,7 +158,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
               />
             )
           )}
-          {paused && !needsKeyboard && !ENGINES[game.id]?.drawsPause && (
+          {paused && !needsKeyboard && (
             <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
               <div>
                 <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>

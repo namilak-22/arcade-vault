@@ -297,7 +297,9 @@ type SkinId = keyof typeof SKINS;
 
 const SKIN_IDS = Object.keys(SKINS) as SkinId[];
 const DEFAULT_SKIN: SkinId = "neon";
-const SKIN_KEY = "av_caida_skin";
+
+// Para ENGINES: la barra del reproductor cambia de skin con estos datos.
+export const TETRIS_SKINS = SKIN_IDS.map((id) => ({ id, name: SKINS[id].name }));
 
 // ── Estado ────────────────────────────────────────────────────────────────────
 type Board = number[][]; // 0 = celda vacía
@@ -549,4 +551,160 @@ function startGame(state: GameState) {
   Object.assign(state, createState(state.startLevel), { phase: "playing" });
   state.dropInterval = speedFor(state.level);
   spawn(state);
+}
+
+// ── Dibujo ────────────────────────────────────────────────────────────────────
+// Puntuación y nivel los muestra el reproductor.
+const BOARD_W = COLS * BLOCK;
+const CENTER_X = BOARD_X + BOARD_W / 2;
+const PANEL_X = BOARD_X + BOARD_W + 40;
+
+function drawBlock(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  px: number,
+  py: number,
+  type: number,
+  alpha = 1,
+) {
+  if (!type) return;
+  // save/restore evita que alpha, sombra o estilos pasen al siguiente dibujo
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  skin.draw(ctx, px, py, BLOCK, skin.colors[type]);
+  ctx.shadowBlur = 0;
+  const icon = ICONS[type];
+  if (icon) {
+    ctx.fillStyle = skin.star; // solo afecta a ★; los emoji traen su color
+    ctx.font = `${Math.floor(BLOCK * 0.6)}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(icon, px + BLOCK / 2, py + BLOCK / 2 + 1);
+  }
+  ctx.restore();
+}
+
+// (x, y) es la esquina de la matriz en píxeles.
+function drawShape(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  shape: number[][],
+  x: number,
+  y: number,
+  alpha?: number,
+) {
+  shape.forEach((row, r) =>
+    row.forEach((type, c) =>
+      drawBlock(ctx, skin, x + c * BLOCK, y + r * BLOCK, type, alpha),
+    ),
+  );
+}
+
+function drawText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  y: number,
+  size = 14,
+  color = "#fff",
+  x = CENTER_X,
+) {
+  ctx.font = `${size}px monospace`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function drawBoard(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  state: GameState,
+) {
+  ctx.fillStyle = skin.background;
+  ctx.fillRect(BOARD_X, 0, BOARD_W, H);
+
+  ctx.strokeStyle = skin.grid;
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  for (let c = 1; c < COLS; c++) {
+    ctx.moveTo(BOARD_X + c * BLOCK, 0);
+    ctx.lineTo(BOARD_X + c * BLOCK, H);
+  }
+  for (let r = 1; r < ROWS; r++) {
+    ctx.moveTo(BOARD_X, r * BLOCK);
+    ctx.lineTo(BOARD_X + BOARD_W, r * BLOCK);
+  }
+  ctx.stroke();
+
+  drawShape(ctx, skin, state.board, BOARD_X, 0);
+
+  // En el selector todavía no hay pieza en juego.
+  if (state.phase !== "select") {
+    const { shape, x, y } = state.current;
+    const px = BOARD_X + x * BLOCK;
+    drawShape(ctx, skin, shape, px, ghostY(state) * BLOCK, skin.ghostAlpha);
+    drawShape(ctx, skin, shape, px, y * BLOCK);
+  }
+
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(BOARD_X - 1, 1, BOARD_W + 2, H - 2);
+
+  // tiempo restante de Congelar
+  if (state.freezeMs > 0) {
+    ctx.fillStyle = skin.freeze;
+    ctx.fillRect(BOARD_X, 0, BOARD_W * (state.freezeMs / FREEZE_MS), 5);
+  }
+}
+
+function drawPanel(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  state: GameState,
+) {
+  const center = PANEL_X + NEXT_SIZE / 2;
+  drawText(ctx, "LÍNEAS", 40, 14, ACCENT, center);
+  drawText(ctx, String(state.lines), 70, 28, "#fff", center);
+  drawText(ctx, "SIGUIENTE", 130, 14, ACCENT, center);
+
+  const top = 150;
+  ctx.fillStyle = skin.background;
+  ctx.fillRect(PANEL_X, top, NEXT_SIZE, NEXT_SIZE);
+  ctx.strokeStyle = ACCENT;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(PANEL_X, top, NEXT_SIZE, NEXT_SIZE);
+  if (state.phase === "select") return;
+
+  // Centrada por celdas en una rejilla de 4×4.
+  const { shape } = state.next;
+  const x = PANEL_X + Math.floor((4 - shape[0].length) / 2) * BLOCK;
+  const y = top + Math.floor((4 - shape.length) / 2) * BLOCK;
+  drawShape(ctx, skin, shape, x, y);
+}
+
+function drawSelector(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  startLevel: number,
+) {
+  drawText(ctx, "NIVEL INICIAL", 180, 20, ACCENT);
+  drawText(ctx, String(startLevel), 240, 56);
+  // un bloque de cada una de las 7 piezas, con la skin actual
+  for (let type = 1; type <= 7; type++)
+    drawBlock(ctx, skin, CENTER_X + (type - 4.5) * BLOCK, 310, type);
+  drawText(ctx, "← → nivel", 400);
+  drawText(ctx, "ESPACIO empezar", 425);
+}
+
+function draw(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  skinId: SkinId,
+) {
+  const skin = SKINS[skinId];
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  drawBoard(ctx, skin, state);
+  drawPanel(ctx, skin, state);
+  if (state.phase === "select") drawSelector(ctx, skin, state.startLevel);
 }
