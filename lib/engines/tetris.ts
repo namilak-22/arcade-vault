@@ -1,5 +1,7 @@
 // Porte de references/started-games/02-tetris/game.js.
 
+import type { CreateEngine, EngineStats } from "./types";
+
 // ── Tablero y lienzo ──────────────────────────────────────────────────────────
 const W = 800;
 const H = 600;
@@ -708,3 +710,158 @@ function draw(
   drawPanel(ctx, skin, state);
   if (state.phase === "select") drawSelector(ctx, skin, state.startLevel);
 }
+
+// ── Motor ─────────────────────────────────────────────────────────────────────
+export const createTetris: CreateEngine = (canvas, callbacks) => {
+  const ctx = canvas.getContext("2d")!;
+
+  let state = createState(1);
+  let skinId: SkinId = DEFAULT_SKIN;
+  let paused = false;
+  let destroyed = false;
+  // Espacio empezó la partida: sus repeticiones no hacen caída instantánea.
+  let blockDrop = false;
+
+  const render = () => draw(ctx, state, skinId);
+
+  // ── Avisos ──────────────────────────────────────────────────────────────────
+  let sent: EngineStats | null = null;
+  let gameOverSent = false;
+
+  function notify() {
+    const { score, level, phase } = state;
+    if (!sent || sent.score !== score || sent.level !== level) {
+      sent = { score, level };
+      callbacks.onStats(sent);
+    }
+    if (phase === "gameover" && !gameOverSent) {
+      gameOverSent = true;
+      callbacks.onGameOver(score);
+    }
+  }
+
+  // ── Teclado ─────────────────────────────────────────────────────────────────
+  // Cada función devuelve si la tecla actúa en su fase.
+  function selectorKey(e: KeyboardEvent) {
+    switch (e.code) {
+      case "ArrowLeft":
+      case "ArrowRight": {
+        const step = e.code === "ArrowLeft" ? -1 : 1;
+        state.startLevel = Math.min(
+          MAX_START_LEVEL,
+          Math.max(1, state.startLevel + step),
+        );
+        state.level = state.startLevel;
+        return true;
+      }
+      case "Space":
+      case "Enter":
+      case "NumpadEnter":
+        if (!e.repeat) {
+          blockDrop = e.code === "Space";
+          startGame(state);
+        }
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  // Se conserva la repetición de teclas del sistema, como en el original.
+  function playingKey(e: KeyboardEvent) {
+    switch (e.code) {
+      case "ArrowLeft":
+        move(state, -1);
+        return true;
+      case "ArrowRight":
+        move(state, 1);
+        return true;
+      case "ArrowDown":
+        softDrop(state);
+        return true;
+      case "ArrowUp":
+      case "KeyX":
+        tryRotate(state);
+        return true;
+      case "Space":
+        if (!e.repeat) blockDrop = false;
+        if (!blockDrop) hardDrop(state);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    // En pausa (también con el modal abierto) o sin partida, las teclas son de la página.
+    if (paused || state.phase === "gameover") return;
+    // Los atajos del navegador no se capturan.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const used = state.phase === "select" ? selectorKey(e) : playingKey(e);
+    if (!used) return;
+    e.preventDefault();
+    render();
+    notify();
+  }
+
+  // ── Bucle ───────────────────────────────────────────────────────────────────
+  let frame = 0;
+  let lastTime: number | null = null;
+
+  function loop(ts: number) {
+    // Se pide antes de avisar: un aviso puede pausar o destruir el motor.
+    frame = requestAnimationFrame(loop);
+    const dt = lastTime === null ? 0 : Math.max(0, ts - lastTime);
+    lastTime = ts;
+    update(state, dt);
+    render();
+    notify();
+  }
+
+  function start() {
+    lastTime = null; // el tiempo parado no cuenta
+    frame = requestAnimationFrame(loop);
+  }
+
+  function pause() {
+    if (paused || destroyed) return;
+    paused = true;
+    cancelAnimationFrame(frame);
+  }
+
+  function resume() {
+    if (!paused || destroyed) return;
+    paused = false;
+    start();
+  }
+
+  function restart() {
+    if (destroyed) return;
+    cancelAnimationFrame(frame);
+    state = createState(state.startLevel); // el selector conserva el último nivel
+    paused = false;
+    blockDrop = false;
+    sent = null;
+    gameOverSent = false;
+    start();
+    render();
+    notify();
+  }
+
+  function setSkin(id: string) {
+    if (destroyed) return;
+    skinId = Object.hasOwn(SKINS, id) ? (id as SkinId) : DEFAULT_SKIN;
+    render(); // en pausa no hay bucle que redibuje
+  }
+
+  function destroy() {
+    destroyed = true;
+    cancelAnimationFrame(frame);
+    window.removeEventListener("keydown", onKeyDown);
+  }
+
+  window.addEventListener("keydown", onKeyDown);
+  restart();
+
+  return { pause, resume, restart, destroy, setSkin };
+};
