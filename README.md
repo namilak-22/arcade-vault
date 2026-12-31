@@ -132,6 +132,15 @@ Esta ruta comprueba la URL y la clave publishable. No comprueba las tablas ni la
 
 Debe haber siempre al menos un juego activo.
 
+Para diseñar el juego desde cero o portarlo de `references/started-games/`, usa la skill del proyecto. Escribe el spec y no toca código:
+
+```text
+/nuevo-juego 02-tetris
+/spec-impl NN-juego-caida
+```
+
+Entre los dos comandos, revisa el spec y cambia su estado a `Aprobado`.
+
 ## Commands
 
 ```bash
