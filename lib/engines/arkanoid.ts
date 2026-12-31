@@ -1,6 +1,15 @@
 // Porte de references/started-games/03-arkanoid/game.js.
 
-import { EXPLOSION_DURATION, type BlockColor } from "./arkanoid-sprites";
+import {
+  BALL_SPRITE,
+  BLOCK_SPRITES,
+  DAMAGED_GRAY_SPRITE,
+  EXPLOSION_DURATION,
+  EXPLOSION_FRAMES,
+  PADDLE_SPRITE,
+  type BlockColor,
+  type Frame,
+} from "./arkanoid-sprites";
 import type { CreateEngine } from "./types";
 
 // ── Lienzo y entrada ──────────────────────────────────────────────────────────
@@ -122,6 +131,10 @@ const MAX_LIVES = 5;
 // Color con el que se tiñe el desmoronamiento de los grises.
 const GRAY_TINT = "#8a88a0";
 
+// ── Colores ───────────────────────────────────────────────────────────────────
+const FIELD_COLOR = "#10102a";
+const BAND_COLOR = "#1c1c3c";
+
 // Tiempo máximo por cuadro (s), para evitar saltos grandes.
 const MAX_FRAME_TIME = 1 / 30;
 
@@ -168,7 +181,8 @@ function createBlocks(layout: string[]): Block[] {
   );
 }
 
-export const createArkanoid: CreateEngine = () => {
+export const createArkanoid: CreateEngine = (canvas) => {
+  const ctx = canvas.getContext("2d")!;
   const state: State = {
     screen: "serve",
     level: 1,
@@ -316,7 +330,8 @@ export const createArkanoid: CreateEngine = () => {
   }
 
   function serve() {
-    if (state.screen !== "serve") return;
+    // Sin la hoja de sprites no se ve la pelota: no se saca.
+    if (state.screen !== "serve" || !loaded) return;
     stickBallToPaddle();
     launchBall(SERVE_ANGLE);
     state.screen = "playing";
@@ -413,13 +428,146 @@ export const createArkanoid: CreateEngine = () => {
     checkWin();
   }
 
-  resetGame();
+  // ── Dibujo ──────────────────────────────────────────────────────────────────
+  // Puntuación, vidas, nivel y fin de partida los muestra el reproductor.
+  function drawFrame(
+    target: CanvasRenderingContext2D,
+    { sx, sy, sw, sh }: Frame,
+    { x, y, w, h }: Rect,
+  ) {
+    target.drawImage(sheet, sx, sy, sw, sh, x, y, w, h);
+  }
 
-  // La entrada, el bucle y el dibujo llegan en los pasos siguientes.
+  // La hoja no trae cuadros grises: se tiñen los de EXPLOSION_FRAMES.gray en un
+  // canvas auxiliar.
+  function createGrayExplosionSheet() {
+    const frames = EXPLOSION_FRAMES.gray;
+    const { sw, sh } = frames[0];
+    const createSheet = () => {
+      const aux = document.createElement("canvas");
+      aux.width = sw * frames.length;
+      aux.height = sh;
+      return aux;
+    };
+
+    // Los cuadros sin teñir, en fila.
+    const mask = createSheet();
+    const maskCtx = mask.getContext("2d")!;
+    frames.forEach((frame, i) =>
+      drawFrame(maskCtx, frame, { x: i * sw, y: 0, w: sw, h: sh }),
+    );
+
+    const tinted = createSheet();
+    const tintedCtx = tinted.getContext("2d")!;
+    tintedCtx.drawImage(mask, 0, 0);
+    // Cambia tono y saturación, y conserva la luminosidad.
+    tintedCtx.globalCompositeOperation = "color";
+    tintedCtx.fillStyle = GRAY_TINT;
+    tintedCtx.fillRect(0, 0, tinted.width, tinted.height);
+    // El relleno también pinta lo transparente: se recorta con la forma original.
+    tintedCtx.globalCompositeOperation = "destination-in";
+    tintedCtx.drawImage(mask, 0, 0);
+    return tinted;
+  }
+
+  function drawBackground() {
+    ctx.fillStyle = FIELD_COLOR;
+    ctx.fillRect(0, 0, W, H);
+    // Franja vacía que hace de pared superior.
+    ctx.fillStyle = BAND_COLOR;
+    ctx.fillRect(0, 0, W, HUD_HEIGHT);
+  }
+
+  function drawBlocks() {
+    for (const block of state.blocks) {
+      if (!block.alive) continue;
+      const damaged = block.color === "gray" && block.hits < GRAY_HITS;
+      const sprite = damaged ? DAMAGED_GRAY_SPRITE : BLOCK_SPRITES[block.color];
+      drawFrame(ctx, sprite, block);
+    }
+  }
+
+  function drawExplosions() {
+    for (const explosion of state.explosions) {
+      const { color, elapsed } = explosion;
+      const frames = EXPLOSION_FRAMES[color];
+      const index = Math.floor((elapsed / EXPLOSION_DURATION) * frames.length);
+      if (color === "gray") {
+        const { sw, sh } = frames[index];
+        const { x, y, w, h } = explosion;
+        ctx.drawImage(grayExplosionSheet!, index * sw, 0, sw, sh, x, y, w, h);
+      } else {
+        drawFrame(ctx, frames[index], explosion);
+      }
+    }
+  }
+
+  function drawBall() {
+    const { x, y, size } = state.ball;
+    drawFrame(ctx, BALL_SPRITE, { x, y, w: size, h: size });
+  }
+
+  function drawCenteredText(
+    text: string,
+    y: number,
+    size: number,
+    color = "#ffffff",
+  ) {
+    ctx.fillStyle = color;
+    ctx.font = `bold ${size}px monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, W / 2, y);
+  }
+
+  function drawLevelComplete() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+    ctx.fillRect(0, HUD_HEIGHT, W, H - HUD_HEIGHT);
+    drawCenteredText(`Nivel ${state.level} completado`, 260, 56);
+    drawCenteredText("Presiona Espacio o haz clic para continuar", 380, 20);
+  }
+
+  function render() {
+    drawBackground();
+    if (!loaded) return;
+
+    drawBlocks();
+    drawExplosions();
+    drawFrame(ctx, PADDLE_SPRITE, state.paddle);
+    drawBall();
+
+    // Entre el muro más bajo y la paleta.
+    if (state.screen === "serve") {
+      drawCenteredText("ESPACIO o clic para sacar", 480, 16, "#a0a0c0");
+    }
+    if (state.screen === "levelComplete") drawLevelComplete();
+  }
+
+  // ── Carga de la imagen ──────────────────────────────────────────────────────
+  const sheet = new Image();
+  let grayExplosionSheet: HTMLCanvasElement | null = null;
+  let loaded = false;
+
+  sheet.onload = () => {
+    grayExplosionSheet = createGrayExplosionSheet();
+    loaded = true;
+    render();
+  };
+  sheet.onerror = () => console.error("No se pudo cargar la hoja de sprites");
+  sheet.src = `${ASSETS}/spritesheet-breakout.png`;
+
+  resetGame();
+  render(); // el campo se ve mientras carga la imagen
+
+  // La entrada y el bucle llegan en el paso siguiente.
   return {
     pause: () => {},
     resume: () => {},
     restart: () => {},
-    destroy: () => {},
+    destroy: () => {
+      // Si la imagen aún no cargó, que al llegar no dibuje nada.
+      sheet.onload = null;
+      sheet.onerror = null;
+    },
   };
 };
