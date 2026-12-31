@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import GamePlayer from "@/components/game-player";
 import { getGame, getGames } from "@/lib/catalog";
+import { ENGINES } from "@/lib/engines/registry";
 
 export async function generateStaticParams() {
   const games = await getGames();
@@ -17,10 +18,13 @@ export default function PlayPage({ params }: PageProps<"/juegos/[id]/jugar">) {
 }
 
 // params es dato de URL: se lee dentro de <Suspense> para que la navegación sea instantánea.
-async function Player({ params }: Pick<PageProps<"/juegos/[id]/jugar">, "params">) {
+async function Player({
+  params,
+}: Pick<PageProps<"/juegos/[id]/jugar">, "params">) {
   const { id } = await params;
   const game = await getGame(id);
-  if (!game) notFound();
+  // Sin motor no hay nada que jugar.
+  if (!game || !ENGINES[game.id]) notFound();
 
   return <GamePlayer game={game} />;
 }

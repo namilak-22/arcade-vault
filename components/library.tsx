@@ -8,9 +8,13 @@ export default function Library({ games }: { games: Game[] }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<(typeof CATS)[number]>("TODOS");
 
+  const cats = useMemo(() => CATS.filter((c) => c === "TODOS" || games.some((g) => g.cat === c)), [games]);
+  // La categoría elegida puede quedarse sin juegos al actualizarse el catálogo.
+  const selected = cats.includes(cat) ? cat : "TODOS";
+
   const filtered = useMemo(() => {
-    return games.filter((g) => (cat === "TODOS" || g.cat === cat) && g.title.toLowerCase().includes(q.toLowerCase()));
-  }, [games, q, cat]);
+    return games.filter((g) => (selected === "TODOS" || g.cat === selected) && g.title.toLowerCase().includes(q.toLowerCase()));
+  }, [games, q, selected]);
 
   return (
     <div className="fade-in">
@@ -29,8 +33,8 @@ export default function Library({ games }: { games: Game[] }) {
           />
         </div>
         <div className="av-chips">
-          {CATS.map((c) => (
-            <button key={c} className={"chip" + (cat === c ? " active" : "")} onClick={() => setCat(c)}>{c}</button>
+          {cats.map((c) => (
+            <button key={c} className={"chip" + (selected === c ? " active" : "")} onClick={() => setCat(c)}>{c}</button>
           ))}
         </div>
       </div>
