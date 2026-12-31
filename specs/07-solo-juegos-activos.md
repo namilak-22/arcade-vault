@@ -1,6 +1,6 @@
 # SPEC 07 — Mostrar solo los juegos activos
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 06
 > **Date:** 2026-12-30
 > **Objective:** Mostrar en la app solo los juegos jugables, marcados con una columna `active` en la tabla `games`.
@@ -86,17 +86,17 @@ Los cambios visuales de los pasos 3 y 4 se diseñan con `/frontend-design`.
 
 ## Acceptance criteria
 
-- [ ] `npm run build` y `npm run lint` terminan sin errores.
-- [ ] La consola no muestra errores en `/`, `/biblioteca`, `/salon`, `/juegos/rocas` y `/juegos/rocas/jugar`.
-- [ ] `games` tiene 8 filas y solo `rocas` tiene `active = true`.
-- [ ] Los asesores de seguridad de Supabase no reportan problemas sobre las tablas ni la vista.
-- [ ] Inicio, biblioteca y salón muestran solo ROCAS.
-- [ ] La biblioteca muestra los filtros `TODOS` y `SHOOTER`, y la búsqueda funciona.
-- [ ] `/juegos/caida` y `/juegos/caida/jugar` muestran la página 404.
-- [ ] La portada muestra `1` juego y no menciona juegos ocultos ni puntuaciones inventadas.
-- [ ] Con un solo juego, las tarjetas de inicio y biblioteca se ven bien en escritorio y móvil.
-- [ ] Guardar una puntuación en ROCAS sigue funcionando.
-- [ ] Al activar otro juego en la base aparece en la app, y al desactivarlo desaparece.
+- [x] `npm run build` y `npm run lint` terminan sin errores.
+- [x] La consola no muestra errores en `/`, `/biblioteca`, `/salon`, `/juegos/rocas` y `/juegos/rocas/jugar`.
+- [x] `games` tiene 8 filas y solo `rocas` tiene `active = true`.
+- [x] Los asesores de seguridad de Supabase no reportan problemas sobre las tablas ni la vista.
+- [x] Inicio, biblioteca y salón muestran solo ROCAS.
+- [x] La biblioteca muestra los filtros `TODOS` y `SHOOTER`, y la búsqueda funciona.
+- [x] `/juegos/caida` y `/juegos/caida/jugar` muestran la página 404.
+- [x] La portada muestra `1` juego y no menciona juegos ocultos ni puntuaciones inventadas.
+- [x] Con un solo juego, las tarjetas de inicio y biblioteca se ven bien en escritorio y móvil.
+- [x] Guardar una puntuación en ROCAS sigue funcionando.
+- [x] Al activar otro juego en la base aparece en la app, y al desactivarlo desaparece.
 
 ## Decisions
 

@@ -16,15 +16,13 @@ const INITIAL_RUN: EngineStats = { score: 0, level: 1, lives: 3 };
 export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> }) {
   const router = useRouter();
   const user = useUser();
-  // Los juegos sin motor siguen con la partida simulada.
-  const definition = ENGINES[game.id];
   const engineRef = useRef<GameEngine | null>(null);
   const isTouch = useIsTouch();
   const hydrated = useHydrated();
-  const needsKeyboard = !!definition && isTouch;
+  const needsKeyboard = isTouch;
   // El motor no se crea hasta saber si el navegador es táctil.
-  const hasCanvas = !!definition && hydrated && !needsKeyboard;
-  // Puntuación, nivel y vidas los da el motor o el temporizador.
+  const hasCanvas = hydrated && !needsKeyboard;
+  // Puntuación, nivel y vidas los da el motor.
   const [{ score, level, lives }, setRun] = useState(INITIAL_RUN);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
@@ -34,18 +32,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const runRef = useRef(0);
   const [editedName, setEditedName] = useState<string | null>(null);
   const name = editedName ?? (user ? user.name : "INVITADO");
-  const showLives = lives !== undefined && !definition?.livesInCanvas;
-
-  useEffect(() => {
-    if (definition || over || paused) return;
-    const t = setInterval(() => {
-      setRun((run) => {
-        const next = run.score + Math.floor(10 + Math.random() * 90);
-        return { ...run, score: next, level: next % 2500 < 100 ? run.level + 1 : run.level };
-      });
-    }, 220);
-    return () => clearInterval(t);
-  }, [definition, over, paused]);
+  const showLives = lives !== undefined && !ENGINES[game.id]?.livesInCanvas;
 
   // El motor sigue a la interfaz: se detiene en pausa y con el modal abierto.
   useEffect(() => {
@@ -53,10 +40,10 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
     else engineRef.current?.resume();
   }, [paused, over, hasCanvas]);
 
-  // Tecla P y pausa al ocultar la pestaña, solo en juegos con motor.
+  // Tecla P y pausa al ocultar la pestaña.
   // Con el modal abierto no hacen nada.
   useEffect(() => {
-    if (!definition || needsKeyboard || over) return;
+    if (needsKeyboard || over) return;
     const onKeyDown = (e: KeyboardEvent) => {
       // Sin repeticiones ni atajos del navegador (Cmd+P, Ctrl+P).
       if (e.code !== "KeyP" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -71,7 +58,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [definition, needsKeyboard, over]);
+  }, [needsKeyboard, over]);
 
   const resetScreen = () => {
     setRun(INITIAL_RUN);
@@ -98,12 +85,12 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   // Sin pie ni márgenes grandes la página no se desplaza y el menú no tapa la barra.
   // El atributo se quita al ocultar la ruta.
   useLayoutEffect(() => {
-    if (!definition || needsKeyboard) return;
+    if (needsKeyboard) return;
     document.documentElement.dataset.engine = "";
     return () => {
       delete document.documentElement.dataset.engine;
     };
-  }, [definition, needsKeyboard]);
+  }, [needsKeyboard]);
 
   const save = async () => {
     if (!name.trim()) {
@@ -140,11 +127,11 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         </div>
       </div>
 
-      <div className={definition && !needsKeyboard ? "crt has-engine" : "crt"}>
+      <div className={needsKeyboard ? "crt" : "crt has-engine"}>
         <div className="crt-screen">
           {needsKeyboard ? (
             <KeyboardNotice />
-          ) : definition ? (
+          ) : (
             hasCanvas && (
               <GameCanvas
                 gameId={game.id}
@@ -153,14 +140,6 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
                 onGameOver={() => setOver(true)}
               />
             )
-          ) : (
-            <div className="game-arena">
-              <div className="grid-floor"></div>
-              <div className="enemy e1"></div>
-              <div className="enemy e2"></div>
-              <div className="enemy e3"></div>
-              <div className="player-ship"></div>
-            </div>
           )}
           {paused && !needsKeyboard && (
             <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
@@ -184,36 +163,34 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
             <h2>FIN DEL JUEGO</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{score.toLocaleString("es-ES")}</div>
-            {/* Solo los juegos con motor guardan su puntuación. */}
-            {definition &&
-              (saveStatus === "saved" ? (
-                <div className="toast-saved" role="status">▸ PUNTUACIÓN GUARDADA_</div>
-              ) : (
-                <>
-                  <div className="input-row">
-                    <input
-                      value={name}
-                      onChange={(e) => {
-                        setEditedName(e.target.value.toUpperCase().slice(0, 10));
-                        setMissingName(false);
-                      }}
-                      placeholder="TUS INICIALES"
-                      aria-label="Tus iniciales"
-                      aria-invalid={missingName}
-                    />
-                    <button className="btn yellow" disabled={saveStatus === "saving"} onClick={save}>
-                      {saveStatus === "saving" ? "GUARDANDO…" : saveStatus === "error" ? "REINTENTAR" : "GUARDAR PUNTUACIÓN"}
-                    </button>
-                  </div>
-                  {missingName ? (
-                    <p className="modal-error" role="alert">ESCRIBE TUS INICIALES PARA GUARDAR.</p>
-                  ) : (
-                    saveStatus === "error" && (
-                      <p className="modal-error" role="alert">NO SE PUDO GUARDAR TU PUNTUACIÓN. INTÉNTALO DE NUEVO.</p>
-                    )
-                  )}
-                </>
-              ))}
+            {saveStatus === "saved" ? (
+              <div className="toast-saved" role="status">▸ PUNTUACIÓN GUARDADA_</div>
+            ) : (
+              <>
+                <div className="input-row">
+                  <input
+                    value={name}
+                    onChange={(e) => {
+                      setEditedName(e.target.value.toUpperCase().slice(0, 10));
+                      setMissingName(false);
+                    }}
+                    placeholder="TUS INICIALES"
+                    aria-label="Tus iniciales"
+                    aria-invalid={missingName}
+                  />
+                  <button className="btn yellow" disabled={saveStatus === "saving"} onClick={save}>
+                    {saveStatus === "saving" ? "GUARDANDO…" : saveStatus === "error" ? "REINTENTAR" : "GUARDAR PUNTUACIÓN"}
+                  </button>
+                </div>
+                {missingName ? (
+                  <p className="modal-error" role="alert">ESCRIBE TUS INICIALES PARA GUARDAR.</p>
+                ) : (
+                  saveStatus === "error" && (
+                    <p className="modal-error" role="alert">NO SE PUDO GUARDAR TU PUNTUACIÓN. INTÉNTALO DE NUEVO.</p>
+                  )
+                )}
+              </>
+            )}
             <div className="actions">
               <button className="btn" onClick={restart}>JUGAR DE NUEVO</button>
               <button className="btn magenta" onClick={() => router.push("/biblioteca")}>VOLVER AL VAULT</button>
