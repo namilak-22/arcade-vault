@@ -36,6 +36,8 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   useEffect(() => {
     if (paused || over) engineRef.current?.pause();
     else engineRef.current?.resume();
+    // Después de pause(): el motor distingue así el modal de una pausa.
+    if (over) engineRef.current?.finish?.();
   }, [paused, over, hasCanvas]);
 
   // Tecla P y pausa al ocultar la pestaña.
@@ -139,7 +141,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
               />
             )
           )}
-          {paused && !needsKeyboard && (
+          {paused && !needsKeyboard && !ENGINES[game.id]?.drawsPause && (
             <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
               <div>
                 <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
