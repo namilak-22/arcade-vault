@@ -54,6 +54,14 @@ const KEY_DIRECTIONS: Partial<Record<string, Direction>> = {
 
 // ── Dibujo ────────────────────────────────────────────────────────────────────
 const FRUIT_SCALE = 0.2;
+const SNAKE_INSET = 2; // margen de cada tramo dentro de su casilla
+const SNAKE_GLOW = 12;
+const EYE_SIZE = 6;
+const EYE_OFFSET = 8; // del centro de la cabeza, hacia delante y a cada lado
+const HINT = "Flechas o WASD para empezar";
+// Filas donde cabe la ayuda sin tapar la serpiente; la segunda, por la fruta.
+const HINT_ROW = 9;
+const HINT_ALT_ROW = 5;
 const FRUITS = Object.values(FRUIT_SPRITES);
 
 const BACKGROUND_COLOR = "#0a0a0f";
@@ -106,8 +114,7 @@ function createInitialState(): State {
 const levelFor = (eaten: number) => 1 + Math.floor(eaten / FRUITS_PER_LEVEL);
 
 // Casillas por segundo. El nivel sigue subiendo después del tope.
-const speedFor = (level: number) =>
-  Math.min(BASE_SPEED + level - 1, MAX_SPEED);
+const speedFor = (level: number) => Math.min(BASE_SPEED + level - 1, MAX_SPEED);
 
 const sameCell = (a: Cell, b: Cell) => a.col === b.col && a.row === b.row;
 
@@ -183,3 +190,118 @@ function update(state: State, dt: number) {
   state.stepTime -= interval;
   step(state);
 }
+
+// ── Motor ─────────────────────────────────────────────────────────────────────
+export const createSnake = (canvas: HTMLCanvasElement) => {
+  const ctx = canvas.getContext("2d")!;
+  const state = createInitialState();
+
+  // ── Dibujo ──────────────────────────────────────────────────────────────────
+  // Puntuación, nivel y fin de partida los muestra el reproductor.
+  function drawBoard() {
+    ctx.fillStyle = BACKGROUND_COLOR;
+    ctx.fillRect(0, 0, W, H);
+
+    // Los medios píxeles dejan las líneas de 1 px nítidas.
+    ctx.strokeStyle = GRID_COLOR;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = CELL; x < W; x += CELL) {
+      ctx.moveTo(x + 0.5, 0);
+      ctx.lineTo(x + 0.5, H);
+    }
+    for (let y = CELL; y < H; y += CELL) {
+      ctx.moveTo(0, y + 0.5);
+      ctx.lineTo(W, y + 0.5);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = SNAKE_COLOR;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, W - 2, H - 2);
+  }
+
+  function drawFruit() {
+    const { fruit } = state;
+    if (!loaded || !fruit) return;
+    const { sx, sy, sw, sh } = fruit.sprite;
+    const w = sw * FRUIT_SCALE;
+    const h = sh * FRUIT_SCALE;
+    const x = fruit.col * CELL + (CELL - w) / 2;
+    const y = fruit.row * CELL + (CELL - h) / 2;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  // Rellena los tramos de una vez, para calcular el resplandor una sola vez.
+  function fillCells(cells: Cell[], color: string) {
+    const size = CELL - 2 * SNAKE_INSET;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const { col, row } of cells) {
+      ctx.rect(col * CELL + SNAKE_INSET, row * CELL + SNAKE_INSET, size, size);
+    }
+    ctx.fill();
+  }
+
+  function drawSnake() {
+    const [head, ...body] = state.snake;
+    ctx.save();
+    ctx.shadowColor = SNAKE_COLOR;
+    ctx.shadowBlur = SNAKE_GLOW;
+    fillCells(body, SNAKE_COLOR);
+    fillCells([head], HEAD_COLOR);
+    ctx.restore();
+
+    // Los ojos van en el lado hacia el que avanza.
+    const move = STEPS[state.direction];
+    const x = head.col * CELL + CELL / 2 + move.col * EYE_OFFSET;
+    const y = head.row * CELL + CELL / 2 + move.row * EYE_OFFSET;
+    ctx.fillStyle = EYE_COLOR;
+    for (const side of [-EYE_OFFSET, EYE_OFFSET]) {
+      ctx.fillRect(
+        x + Math.abs(move.row) * side - EYE_SIZE / 2,
+        y + Math.abs(move.col) * side - EYE_SIZE / 2,
+        EYE_SIZE,
+        EYE_SIZE,
+      );
+    }
+  }
+
+  function drawHint() {
+    const row = state.fruit?.row === HINT_ROW ? HINT_ALT_ROW : HINT_ROW;
+    ctx.fillStyle = HEAD_COLOR;
+    ctx.font = "16px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(HINT, W / 2, row * CELL + CELL / 2);
+  }
+
+  function render() {
+    drawBoard();
+    drawFruit();
+    drawSnake();
+    if (state.screen === "waiting") drawHint();
+  }
+
+  // ── Carga de la imagen ──────────────────────────────────────────────────────
+  const sheet = new Image();
+  let loaded = false;
+
+  sheet.onload = () => {
+    loaded = true;
+    render();
+  };
+  sheet.onerror = () => console.error("No se pudo cargar la hoja de frutas");
+  sheet.src = `${ASSETS}/fruits.png`;
+
+  function destroy() {
+    // Si la imagen aún no cargó, que al llegar no dibuje nada.
+    sheet.onload = null;
+    sheet.onerror = null;
+  }
+
+  render(); // el tablero se ve aunque la imagen aún no haya cargado
+
+  return { destroy };
+};
