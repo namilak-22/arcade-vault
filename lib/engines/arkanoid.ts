@@ -1,6 +1,6 @@
 // Porte de references/started-games/03-arkanoid/game.js.
 
-import type { BlockColor } from "./arkanoid-sprites";
+import { EXPLOSION_DURATION, type BlockColor } from "./arkanoid-sprites";
 import type { CreateEngine } from "./types";
 
 // ── Lienzo y entrada ──────────────────────────────────────────────────────────
@@ -184,6 +184,236 @@ export const createArkanoid: CreateEngine = () => {
     blocks: createBlocks(LEVELS[0].layout),
     explosions: [],
   };
+
+  // Teclas de movimiento que están presionadas.
+  const pressedKeys = new Set<string>();
+
+  // El sonido llega con la entrada y el bucle.
+  function playSound(name: "bounce" | "break") {
+    void name;
+  }
+
+  // ── Paleta ──────────────────────────────────────────────────────────────────
+  function movePaddleTo(x: number) {
+    // Fuera de la partida la paleta no se mueve.
+    if (state.screen !== "serve" && state.screen !== "playing") return;
+    state.paddle.x = Math.max(0, Math.min(x, W - state.paddle.w));
+  }
+
+  function updatePaddle(dt: number) {
+    const left = LEFT_KEYS.some((key) => pressedKeys.has(key));
+    const right = RIGHT_KEYS.some((key) => pressedKeys.has(key));
+    const direction = Number(right) - Number(left);
+    movePaddleTo(state.paddle.x + direction * PADDLE_SPEED * dt);
+  }
+
+  // ── Pelota ──────────────────────────────────────────────────────────────────
+  function stickBallToPaddle() {
+    const { ball, paddle } = state;
+    ball.x = paddle.x + (paddle.w - ball.size) / 2;
+    ball.y = paddle.y - ball.size;
+  }
+
+  // Ángulo respecto a la vertical; positivo hacia la derecha, siempre hacia arriba.
+  function launchBall(angle: number) {
+    const { ballSpeed } = LEVELS[state.level - 1];
+    state.ball.vx = ballSpeed * Math.sin(angle);
+    state.ball.vy = -ballSpeed * Math.cos(angle);
+  }
+
+  function ballOverlaps(rect: Rect) {
+    const { ball } = state;
+    return (
+      ball.x < rect.x + rect.w &&
+      ball.x + ball.size > rect.x &&
+      ball.y < rect.y + rect.h &&
+      ball.y + ball.size > rect.y
+    );
+  }
+
+  function overlapArea(rect: Rect) {
+    const { ball } = state;
+    const width =
+      Math.min(ball.x + ball.size, rect.x + rect.w) - Math.max(ball.x, rect.x);
+    const height =
+      Math.min(ball.y + ball.size, rect.y + rect.h) - Math.max(ball.y, rect.y);
+    return width * height;
+  }
+
+  // Quita un golpe al bloque y, si era el último, lo rompe.
+  function damageBlock(block: Block) {
+    block.hits -= 1;
+    if (block.hits > 0) {
+      playSound("bounce");
+      return;
+    }
+
+    block.alive = false;
+    playSound("break");
+    const { x, y, w, h, color } = block;
+    state.explosions.push({ x, y, w, h, color, elapsed: 0 });
+    state.score += color === "gray" ? POINTS_PER_GRAY : POINTS_PER_BLOCK;
+  }
+
+  // Golpea como máximo un bloque por cuadro: el que más se encima con la pelota.
+  function hitBlocks() {
+    const touched = state.blocks.filter(
+      (block) => block.alive && ballOverlaps(block),
+    );
+    if (touched.length === 0) return;
+
+    const block = touched.reduce((best, other) =>
+      overlapArea(other) > overlapArea(best) ? other : best,
+    );
+    damageBlock(block);
+
+    const { ball } = state;
+    const depthX =
+      ball.vx > 0 ? ball.x + ball.size - block.x : block.x + block.w - ball.x;
+    const depthY =
+      ball.vy > 0 ? ball.y + ball.size - block.y : block.y + block.h - ball.y;
+
+    // Tiempo que lleva dentro por cada eje: el menor indica la cara que golpeó.
+    if (depthX / Math.abs(ball.vx) < depthY / Math.abs(ball.vy)) {
+      ball.x = ball.vx > 0 ? block.x - ball.size : block.x + block.w;
+      ball.vx = -ball.vx;
+    } else {
+      ball.y = ball.vy > 0 ? block.y - ball.size : block.y + block.h;
+      ball.vy = -ball.vy;
+    }
+  }
+
+  function bounceOnPaddle() {
+    const { ball, paddle } = state;
+    // Solo cuando baja, para que no se quede atrapada en la paleta.
+    if (ball.vy <= 0) return;
+    if (!ballOverlaps(paddle)) return;
+
+    // -1 en el extremo izquierdo, 0 en el centro y 1 en el extremo derecho.
+    const distance = ball.x + ball.size / 2 - (paddle.x + paddle.w / 2);
+    const reach = (paddle.w + ball.size) / 2;
+    const impact = Math.max(-1, Math.min(distance / reach, 1));
+
+    ball.y = paddle.y - ball.size;
+    launchBall(impact * MAX_BOUNCE_ANGLE);
+    playSound("bounce");
+  }
+
+  function resetBall() {
+    state.ball.vx = 0;
+    state.ball.vy = 0;
+    state.screen = "serve";
+    stickBallToPaddle();
+  }
+
+  function loseLife() {
+    state.lives -= 1;
+    if (state.lives > 0) {
+      resetBall();
+    } else {
+      state.screen = "lost";
+    }
+  }
+
+  function serve() {
+    if (state.screen !== "serve") return;
+    stickBallToPaddle();
+    launchBall(SERVE_ANGLE);
+    state.screen = "playing";
+  }
+
+  function updateBall(dt: number) {
+    if (state.screen === "serve") {
+      stickBallToPaddle();
+      return;
+    }
+    if (state.screen !== "playing") return;
+
+    const { ball } = state;
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+
+    // Paredes laterales.
+    const maxX = W - ball.size;
+    if (ball.x < 0) {
+      ball.x = 0;
+      ball.vx = Math.abs(ball.vx);
+      playSound("bounce");
+    } else if (ball.x > maxX) {
+      ball.x = maxX;
+      ball.vx = -Math.abs(ball.vx);
+      playSound("bounce");
+    }
+
+    // Techo.
+    if (ball.y < HUD_HEIGHT) {
+      ball.y = HUD_HEIGHT;
+      ball.vy = Math.abs(ball.vy);
+      playSound("bounce");
+    }
+
+    hitBlocks();
+    bounceOnPaddle();
+
+    // La pelota cayó por debajo del área de juego.
+    if (ball.y > H) loseLife();
+  }
+
+  // ── Partida ─────────────────────────────────────────────────────────────────
+  // Pone el nivel n, con la pelota lista para sacar. No toca puntos ni vidas.
+  function loadLevel(n: number) {
+    const { layout, paddleWidth } = LEVELS[n - 1];
+    state.level = n;
+    state.blocks = createBlocks(layout);
+    state.explosions = [];
+    state.paddle.w = paddleWidth;
+    state.paddle.x = (W - paddleWidth) / 2;
+    resetBall();
+  }
+
+  // Deja todo como al principio.
+  function resetGame() {
+    state.score = 0;
+    state.lives = INITIAL_LIVES;
+    loadLevel(1);
+  }
+
+  // Acción de Espacio o clic, según la pantalla.
+  function pressAction() {
+    if (state.screen === "serve") serve();
+    else if (state.screen === "levelComplete") loadLevel(state.level + 1);
+  }
+
+  // ── Actualización ───────────────────────────────────────────────────────────
+  // elapsed va en milisegundos, igual que EXPLOSION_DURATION.
+  function updateExplosions(dt: number) {
+    for (const explosion of state.explosions) explosion.elapsed += dt * 1000;
+    state.explosions = state.explosions.filter(
+      (e) => e.elapsed < EXPLOSION_DURATION,
+    );
+  }
+
+  // El nivel se completa hasta que termina la animación del último bloque.
+  function checkWin() {
+    if (state.screen !== "playing" || state.explosions.length > 0) return;
+    if (state.blocks.some((block) => block.alive)) return;
+    if (state.level < LEVELS.length) {
+      state.lives = Math.min(state.lives + 1, MAX_LIVES);
+      state.screen = "levelComplete";
+    } else {
+      state.screen = "won";
+    }
+  }
+
+  function update(dt: number) {
+    // Antes que la pelota, para que una explosión nueva empiece en su primer cuadro.
+    updateExplosions(dt);
+    updatePaddle(dt);
+    updateBall(dt);
+    checkWin();
+  }
+
+  resetGame();
 
   // La entrada, el bucle y el dibujo llegan en los pasos siguientes.
   return {
