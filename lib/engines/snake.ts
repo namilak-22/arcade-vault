@@ -1,6 +1,7 @@
 // SERPENTINA: un Snake de teclado. Sus reglas están en specs/10-juego-serpentina.md.
 
 import { FRUIT_SPRITES, type Frame } from "./snake-sprites";
+import type { CreateEngine, EngineStats } from "./types";
 
 // ── Tablero y lienzo ──────────────────────────────────────────────────────────
 // Los bordes del canvas son las paredes.
@@ -192,7 +193,7 @@ function update(state: State, dt: number) {
 }
 
 // ── Motor ─────────────────────────────────────────────────────────────────────
-export const createSnake = (canvas: HTMLCanvasElement) => {
+export const createSnake: CreateEngine = (canvas, callbacks) => {
   const ctx = canvas.getContext("2d")!;
   const state = createInitialState();
 
@@ -295,13 +296,98 @@ export const createSnake = (canvas: HTMLCanvasElement) => {
   sheet.onerror = () => console.error("No se pudo cargar la hoja de frutas");
   sheet.src = `${ASSETS}/fruits.png`;
 
+  // ── Entrada ─────────────────────────────────────────────────────────────────
+  let paused = false;
+
+  function onKeyDown(e: KeyboardEvent) {
+    // En pausa (también con el modal abierto) o sin partida, no se captura.
+    if (paused || state.screen === "won" || state.screen === "lost") return;
+    // Los atajos del navegador no se capturan.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const direction = KEY_DIRECTIONS[e.code];
+    if (!direction) return;
+    e.preventDefault();
+    // Sin la imagen no hay fruta: la serpiente todavía no arranca.
+    if (e.repeat || !loaded) return;
+    turn(state, direction);
+  }
+
+  // ── Avisos ──────────────────────────────────────────────────────────────────
+  let sent: EngineStats | null = null;
+  let gameOverSent = false;
+
+  function notify() {
+    const { score, eaten, screen } = state;
+    const level = levelFor(eaten);
+    if (!sent || sent.score !== score || sent.level !== level) {
+      sent = { score, level }; // sin vidas
+      callbacks.onStats(sent);
+    }
+    if ((screen === "won" || screen === "lost") && !gameOverSent) {
+      gameOverSent = true;
+      callbacks.onGameOver(score);
+    }
+  }
+
+  // ── Bucle ───────────────────────────────────────────────────────────────────
+  let frame = 0;
+  let lastTime: number | null = null;
+  let destroyed = false;
+
+  function loop(ts: number) {
+    // Se pide antes de avisar: un aviso puede pausar o destruir el motor.
+    frame = requestAnimationFrame(loop);
+    const dt =
+      lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, MAX_FRAME_TIME);
+    lastTime = ts;
+    update(state, dt);
+    render();
+    notify();
+  }
+
+  function start() {
+    lastTime = null; // el tiempo parado no cuenta
+    frame = requestAnimationFrame(loop);
+  }
+
+  // Olvida los giros pendientes y el tiempo acumulado del paso.
+  function pause() {
+    if (paused || destroyed) return;
+    paused = true;
+    cancelAnimationFrame(frame);
+    state.turns = [];
+    state.stepTime = 0;
+  }
+
+  function resume() {
+    if (!paused || destroyed) return;
+    paused = false;
+    start();
+  }
+
+  function restart() {
+    if (destroyed) return;
+    cancelAnimationFrame(frame);
+    Object.assign(state, createInitialState());
+    paused = false;
+    sent = null;
+    gameOverSent = false;
+    start();
+    render(); // el tablero se ve aunque la imagen aún no haya cargado
+    notify();
+  }
+
   function destroy() {
+    destroyed = true;
+    cancelAnimationFrame(frame);
     // Si la imagen aún no cargó, que al llegar no dibuje nada.
     sheet.onload = null;
     sheet.onerror = null;
+    window.removeEventListener("keydown", onKeyDown);
   }
 
-  render(); // el tablero se ve aunque la imagen aún no haya cargado
+  window.addEventListener("keydown", onKeyDown);
+  restart();
 
-  return { destroy };
+  return { pause, resume, restart, destroy };
 };
