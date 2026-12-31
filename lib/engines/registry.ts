@@ -1,4 +1,5 @@
 import { createAsteroids } from "./asteroids";
+import { createTetris, TETRIS_SKINS } from "./tetris";
 import type { EngineDefinition } from "./types";
 
 // Un juego es jugable si su id está aquí.
@@ -8,5 +9,12 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     width: 800,
     height: 600,
     lives: 3,
+  },
+  caida: {
+    create: createTetris,
+    width: 800,
+    height: 600,
+    skins: TETRIS_SKINS,
+    defaultSkin: "neon",
   },
 };
