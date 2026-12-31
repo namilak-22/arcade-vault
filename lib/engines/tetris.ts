@@ -12,7 +12,7 @@ const ACCENT = "#00f0ff"; // borde y rótulos: no cambian con la skin
 
 // ── Reglas ────────────────────────────────────────────────────────────────────
 const LINE_SCORES = [0, 100, 300, 500, 800];
-const NUT_CHANCE = 0.05; // probabilidad de que salga la tuerca
+const NUT_CHANCE = 0; // tuerca desactivada; al activarla, 0.05 y su forma en PIECES
 const POWERUP_CHANCE = 0.05; // probabilidad de que salga un power-up (cualquiera de los 5)
 const FREEZE_MS = 5000;
 const BLAST_SCORE = 10; // puntos por bloque destruido con bomba o rayo
@@ -72,6 +72,7 @@ const PIECES: readonly (readonly (readonly number[])[])[] = [
     [8, 0, 8],
     [8, 8, 8],
   ], */ // tuerca
+  [], // tuerca desactivada: guarda su lugar para no recorrer los tipos
   [[9]], // bomba
   [[10]], // rayo
   [[11]], // tinte
@@ -351,4 +352,201 @@ function createState(startLevel: number): GameState {
     dropAccum: 0,
     freezeMs: 0,
   };
+}
+
+// ── Reglas ────────────────────────────────────────────────────────────────────
+// Modifican el estado que reciben: es el de una instancia de createTetris.
+function addPoints(state: GameState, points: number) {
+  state.score = Math.min(MAX_SCORE, state.score + points);
+}
+
+function collide(board: Board, shape: number[][], ox: number, oy: number) {
+  return shape.some((row, r) =>
+    row.some((value, c) => {
+      if (!value) return false;
+      const x = ox + c;
+      const y = oy + r;
+      if (x < 0 || x >= COLS || y >= ROWS) return true;
+      return y >= 0 && board[y][x] !== 0;
+    }),
+  );
+}
+
+// ¿Puede la pieza actual desplazarse (dx, dy)?
+function fits({ board, current }: GameState, dx: number, dy: number) {
+  return !collide(board, current.shape, current.x + dx, current.y + dy);
+}
+
+function move(state: GameState, dx: number) {
+  if (fits(state, dx, 0)) state.current.x += dx;
+}
+
+function rotateCW(shape: number[][]) {
+  return shape[0].map((_, c) => shape.map((row) => row[c]).reverse());
+}
+
+// Rotación con desplazamientos junto a paredes y bloques.
+function tryRotate({ board, current }: GameState) {
+  const rotated = rotateCW(current.shape);
+  for (const kick of [0, -1, 1, -2, 2]) {
+    if (!collide(board, rotated, current.x + kick, current.y)) {
+      current.shape = rotated;
+      current.x += kick;
+      return;
+    }
+  }
+}
+
+function merge({ board, current }: GameState) {
+  current.shape.forEach((row, r) =>
+    row.forEach((value, c) => {
+      if (value) board[current.y + r][current.x + c] = value;
+    }),
+  );
+}
+
+const speedFor = (level: number) => Math.max(100, 1000 - (level - 1) * 90);
+
+function removeRow(board: Board, y: number) {
+  board.splice(y, 1);
+  board.unshift(new Array<number>(COLS).fill(0));
+}
+
+// Una fila se limpia si está llena, o si tiene un comodín y un solo hueco.
+function clearLines(state: GameState) {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    const gaps = state.board[r].filter((v) => v === 0).length;
+    if (gaps === 0 || (gaps === 1 && state.board[r].includes(WILD))) {
+      removeRow(state.board, r);
+      cleared++;
+      r++; // la fila que bajó queda en el mismo índice
+    }
+  }
+  if (!cleared) return;
+  state.lines += cleared;
+  addPoints(state, LINE_SCORES[Math.min(cleared, 4)] * state.level);
+  state.level = state.startLevel + Math.floor(state.lines / 10);
+  state.dropInterval = speedFor(state.level);
+}
+
+// ── Power-ups ─────────────────────────────────────────────────────────────────
+function destroyCell(state: GameState, r: number, c: number) {
+  if (!state.board[r][c]) return;
+  state.board[r][c] = 0;
+  addPoints(state, BLAST_SCORE * state.level);
+}
+
+// Bomba: destruye el área de 3×3.
+function explode(state: GameState, x: number, y: number) {
+  for (let r = Math.max(0, y - 1); r <= Math.min(ROWS - 1, y + 1); r++)
+    for (let c = Math.max(0, x - 1); c <= Math.min(COLS - 1, x + 1); c++)
+      destroyCell(state, r, c);
+}
+
+// Rayo: destruye su columna y su fila, y lo de arriba baja.
+function strike(state: GameState, x: number, y: number) {
+  for (let r = 0; r < ROWS; r++) destroyCell(state, r, x);
+  for (let c = 0; c < COLS; c++) destroyCell(state, y, c);
+  removeRow(state.board, y);
+}
+
+// Tinte: convierte en comodines todas las celdas del color que hay debajo.
+function tint(state: GameState, x: number, y: number) {
+  let target = y + 1 < ROWS ? state.board[y + 1][x] : 0;
+  if (!target || target === WILD) {
+    const colors = [...new Set(state.board.flat())].filter(
+      (v) => v && v !== WILD,
+    );
+    if (!colors.length) return;
+    target = colors[Math.floor(Math.random() * colors.length)];
+  }
+  state.board = state.board.map((row) =>
+    row.map((v) => (v === target ? WILD : v)),
+  );
+}
+
+// Gravedad: compacta cada columna.
+function applyGravity({ board }: GameState) {
+  for (let c = 0; c < COLS; c++) {
+    const stack = board.map((row) => row[c]).filter((v) => v);
+    const empty = ROWS - stack.length;
+    for (let r = 0; r < ROWS; r++)
+      board[r][c] = r < empty ? 0 : stack[r - empty];
+  }
+}
+
+function applyPowerup(state: GameState) {
+  const { type, x, y } = state.current;
+  switch (type) {
+    case BOMB:
+      explode(state, x, y);
+      break;
+    case BOLT:
+      strike(state, x, y);
+      break;
+    case TINT:
+      tint(state, x, y);
+      break;
+    case GRAVITY:
+      applyGravity(state);
+      break;
+    case FREEZE:
+      state.freezeMs = FREEZE_MS;
+      break;
+  }
+}
+
+// ── Caída y aparición ─────────────────────────────────────────────────────────
+function ghostY(state: GameState) {
+  let dy = 0;
+  while (fits(state, 0, dy + 1)) dy++;
+  return state.current.y + dy;
+}
+
+// La partida termina si la pieza que aparece no cabe.
+function spawn(state: GameState) {
+  state.current = state.next;
+  state.next = randomPiece();
+  if (!fits(state, 0, 0)) state.phase = "gameover";
+}
+
+// Los power-ups actúan y nunca quedan en el tablero.
+function lockPiece(state: GameState) {
+  if (POWERUPS.includes(state.current.type)) applyPowerup(state);
+  else merge(state);
+  clearLines(state);
+  spawn(state);
+}
+
+function hardDrop(state: GameState) {
+  const y = ghostY(state);
+  addPoints(state, (y - state.current.y) * 2);
+  state.current.y = y;
+  lockPiece(state);
+}
+
+function softDrop(state: GameState) {
+  if (fits(state, 0, 1)) {
+    state.current.y++;
+    addPoints(state, 1);
+  } else lockPiece(state);
+}
+
+// Gravedad de un fotograma: dt en ms. Congelar la detiene.
+function update(state: GameState, dt: number) {
+  if (state.phase !== "playing") return;
+  if (state.freezeMs > 0) state.freezeMs = Math.max(0, state.freezeMs - dt);
+  else state.dropAccum += dt;
+  if (state.dropAccum < state.dropInterval) return;
+  state.dropAccum = 0;
+  if (fits(state, 0, 1)) state.current.y++;
+  else lockPiece(state);
+}
+
+// Sale del selector con el nivel elegido.
+function startGame(state: GameState) {
+  Object.assign(state, createState(state.startLevel), { phase: "playing" });
+  state.dropInterval = speedFor(state.level);
+  spawn(state);
 }

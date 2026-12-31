@@ -32,7 +32,7 @@ Cambios respecto a specs anteriores:
 
 - Motor en `lib/engines/tetris.ts` (`createTetris`) y su clave `caida` en `ENGINES`.
 - Selector de nivel inicial (1–10) dentro del canvas.
-- Las 7 piezas estándar, la tuerca, los cinco power-ups y el comodín.
+- Las 7 piezas estándar, los cinco power-ups y el comodín.
 - Las cuatro skins del original (Retro, Neon, Pastel y Pixel art), solo en tema oscuro, con Neon por defecto.
 - Selector de skin dentro del canvas, al inicio y durante la pausa, con la preferencia en `localStorage`.
 - Pantalla de pausa propia dibujada en el canvas.
@@ -48,6 +48,7 @@ Cambios respecto a specs anteriores:
 - Sonido.
 - El tema claro y su switch.
 - Mejor combo y líneas máximas del original.
+- La tuerca. El código queda preparado, con su probabilidad en 0.
 
 ## Data model
 
@@ -208,7 +209,7 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 - [ ] Limpiar 1, 2, 3 y 4 líneas suma 100, 300, 500 y 800 por el nivel.
 - [ ] Cada 10 líneas sube el nivel y la caída se acelera.
 - [ ] La fantasma marca dónde aterriza la pieza y `SIGUIENTE` muestra la que sale después.
-- [ ] Sale la tuerca y deja su centro vacío al fijarse.
+- [ ] La tuerca no sale.
 - [ ] Bomba, Rayo, Tinte y Gravedad hacen lo que hacen en el original y ninguno queda fijo en el tablero.
 - [ ] Congelar detiene la caída 5 s con su barra, y se puede seguir moviendo.
 - [ ] Una fila con un comodín y un solo hueco se limpia.
@@ -238,7 +239,7 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 ## Decisions
 
 - **Sí:** activar la fila `caida`, que ya describe este juego. **No:** crear otra fila.
-- **Sí:** conservar tuerca y power-ups.
+- **Sí:** conservar los power-ups. **No:** la tuerca, por ahora.
 - **Sí:** selector de nivel antes de cada partida. **No:** solo al entrar, ni siempre nivel 1.
 - **Sí:** puntos multiplicados por el nivel como en el original, para premiar el riesgo. **No:** multiplicador contado desde 1.
 - **Sí:** las cuatro skins del original, con selector en el canvas al inicio y en pausa, y preferencia guardada. **No:** skin fija.
