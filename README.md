@@ -18,9 +18,9 @@ Hecha con Next.js 16, React 19, Tailwind CSS 4, Supabase y Resend.
 
 ### Juegos
 
-Solo aparecen los juegos marcados como activos en la base de datos. Hoy tienen motor **ROCAS**, **CAÍDA** y **BLOQUE BUSTER**.
+Solo aparecen los juegos marcados como activos en la base de datos. Hoy tienen motor **ROCAS**, **CAÍDA**, **BLOQUE BUSTER** y **SERPENTINA**.
 
-Los tres necesitan teclado. BLOQUE BUSTER admite además el ratón. En pantallas táctiles se muestra un aviso. En los tres, `P` pausa y reanuda.
+Los cuatro necesitan teclado. BLOQUE BUSTER admite además el ratón. En pantallas táctiles se muestra un aviso. En los cuatro, `P` pausa y reanuda.
 
 #### ROCAS
 
@@ -57,6 +57,19 @@ Rebota la pelota para romper los muros de 5 niveles. Los bloques grises aguantan
 
 Sprites de Petraheim.
 
+#### SERPENTINA
+
+Come frutas para crecer sin chocar con las paredes ni contigo. Cada fruta vale 10 puntos y cada 5 frutas sube un nivel, que aumenta la velocidad hasta el nivel 10. No hay vidas. La partida empieza con la primera dirección: arriba, abajo o derecha.
+
+| Tecla     | Acción            |
+| --------- | ----------------- |
+| `↑` o `W` | Ir hacia arriba   |
+| `↓` o `S` | Ir hacia abajo    |
+| `←` o `A` | Ir a la izquierda |
+| `→` o `D` | Ir a la derecha   |
+
+Sprites de frutas: Google Snake, vía The Spriters Resource.
+
 ### Limitaciones actuales
 
 - El login es simulado: cualquier usuario y contraseña entran. La sesión se guarda en `localStorage`. Los botones de Google y GitHub no hacen nada.
@@ -87,6 +100,7 @@ Crea un proyecto en Supabase y aplica las migraciones de `supabase/migrations/`.
 3. `20261230220727_juegos_activos.sql`
 4. `20261231170200_activar_caida.sql`
 5. `20261231201723_activar_bloque_buster.sql`
+6. `20261231230509_activar_serpentina.sql`
 
 **B. Con la CLI:** `TU_PROJECT_REF` es el identificador que aparece en la URL del proyecto. La CLI puede pedir la contraseña de la base de datos.
 
