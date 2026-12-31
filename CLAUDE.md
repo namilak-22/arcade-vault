@@ -8,8 +8,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Arcade Vault is a platform for playing games online and competing for the highest score. The README and UI copy are in Spanish.
 
-
-
 No test runner is configured.
 
 `npm run lint` currently reports errors from `resources/templates/*.jsx`. Those files share components through browser globals, so ESLint sees them as undefined.
@@ -17,6 +15,8 @@ No test runner is configured.
 ## Workflow
 
 The README states the project uses Spec Driven Design through the `/spec` and `/spec-impl` skills from [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills), installed with `npx skills@latest add Klerith/fernando-skills`. Check that the skills are available before relying on them.
+
+To add a game, the user runs the project skill `/nuevo-juego` (`.agents/skills/nuevo-juego/`). It writes the spec for `/spec-impl`. The integration rules every game follows are in its `contrato.md`.
 
 ## Current state
 

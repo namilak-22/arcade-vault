@@ -2,18 +2,160 @@
 
 Es una plataforma para jugar online y competir por la mayor cantidad de puntos.
 
-## Usa Spec Driven Design
+Hecha con Next.js 16, React 19, Tailwind CSS 4, Supabase y Resend.
 
-Basado en /spec y /spec-impl
+## Funcionalidades
 
-Siguiendo las buenas practicas recomendadas aquí:
-https://github.com/Klerith/fernando-skills
+| Pantalla         | Ruta                 | Qué hace                                                    |
+| ---------------- | -------------------- | ----------------------------------------------------------- |
+| Inicio           | `/`                  | Presentación, juegos disponibles y precios.                 |
+| Biblioteca       | `/biblioteca`        | Catálogo con búsqueda por nombre y filtro por categoría.    |
+| Detalle          | `/juegos/[id]`       | Descripción, partidas, mejor puntuación y top 10 del juego. |
+| Reproductor      | `/juegos/[id]/jugar` | Partida, pausa y guardado de la puntuación.                 |
+| Salón de la Fama | `/salon`             | Podio, top 12 por juego y `TU MEJOR MARCA`.                 |
+| Acerca de        | `/acerca`            | Información y formulario de contacto, enviado con Resend.   |
+| Acceso           | `/acceso`            | Inicio de sesión simulado y modo invitado.                  |
 
-## Skills usadas
+### Juegos
+
+Solo aparecen los juegos marcados como activos en la base de datos. Hoy tienen motor **ROCAS** y **CAÍDA**.
+
+Los dos necesitan teclado. En pantallas táctiles se muestra un aviso. En ambos, `P` pausa y reanuda.
+
+#### ROCAS
+
+| Tecla     | Acción                |
+| --------- | --------------------- |
+| `←` `→`   | Girar                 |
+| `↑`       | Acelerar              |
+| `Espacio` | Disparar              |
+| `B`       | Detonar la Bomba Nova |
+
+#### CAÍDA
+
+Un juego de piezas que caen, con power-ups (Bomba, Rayo, Tinte, Gravedad y Congelar) y comodín. Antes de cada partida se elige el nivel inicial, del 1 al 10. Los puntos se multiplican por el nivel.
+
+| Tecla     | En el selector   | En la partida            |
+| --------- | ---------------- | ------------------------ |
+| `←` `→`   | Cambiar el nivel | Mover la pieza           |
+| `↑` o `X` |                  | Rotar en sentido horario |
+| `↓`       |                  | Bajar una fila           |
+| `Espacio` | Empezar          | Caída instantánea        |
+| `Enter`   | Empezar          |                          |
+
+El botón `SKIN` de la barra del reproductor cambia entre Retro, Neon, Pastel y Pixel art, también durante la partida. La elección se guarda en el navegador.
+
+### Limitaciones actuales
+
+- El login es simulado: cualquier usuario y contraseña entran. La sesión se guarda en `localStorage`. Los botones de Google y GitHub no hacen nada.
+- No hay protección contra trampas. Cualquiera puede enviar una puntuación falsa o usar el nombre de otro.
+
+## Puesta en marcha
+
+### Requisitos
+
+- Node.js 22 o superior (lo pide `@supabase/supabase-js`).
+- Un proyecto de [Supabase](https://supabase.com).
+- Una cuenta de [Resend](https://resend.com), solo para el formulario de contacto.
+
+### 1. Instalar dependencias
 
 ```bash
-npx skills@latest add Klerith/fernando-skills
+npm install
 ```
+
+### 2. Preparar Supabase
+
+Crea un proyecto en Supabase y aplica las migraciones de `supabase/migrations/`. Elige una de estas dos formas.
+
+**A. Desde el panel:** abre **SQL Editor** y ejecuta cada archivo completo, en este orden:
+
+1. `20261230174859_catalogo_y_leaderboard.sql`
+2. `20261230180543_juegos_iniciales.sql`
+3. `20261230220727_juegos_activos.sql`
+4. `20261231170200_activar_caida.sql`
+
+**B. Con la CLI:** `TU_PROJECT_REF` es el identificador que aparece en la URL del proyecto. La CLI puede pedir la contraseña de la base de datos.
+
+```bash
+npx supabase init
+npx supabase login
+npx supabase link --project-ref TU_PROJECT_REF
+npx supabase db push --linked
+```
+
+Las migraciones crean:
+
+| Objeto             | Contenido                                                            |
+| ------------------ | -------------------------------------------------------------------- |
+| Tabla `games`      | Catálogo de 8 juegos. La columna `active` decide cuáles se muestran. |
+| Tabla `scores`     | Puntuaciones: juego, nombre (1 a 10 caracteres), puntos y fecha.     |
+| Vista `game_stats` | Juegos activos con su mejor puntuación y partidas guardadas.         |
+| Políticas RLS      | Lectura pública. Solo la clave secreta puede escribir.               |
+
+La app lee y escribe con la Data API: déjala activada (**Integrations > Data API**), con el esquema `public` expuesto. No hace falta configurar Auth, Storage ni Edge Functions.
+
+El archivo `.mcp.json` apunta al proyecto de Supabase del autor. Si usas el MCP de Supabase, cambia `project_ref` por el tuyo.
+
+### 3. Variables de entorno
+
+```bash
+cp .env.template .env.local
+```
+
+| Variable                               | Obligatoria   | Dónde se obtiene                                                                            |
+| -------------------------------------- | ------------- | ------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Sí            | Supabase: URL del proyecto.                                                                 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sí            | Supabase: **Project Settings > API Keys**, clave `sb_publishable_…`.                        |
+| `SUPABASE_SECRET_KEY`                  | Sí            | En la misma pantalla, clave `sb_secret_…`.                                                  |
+| `SUPABASE_PASSWORD`                    | No            | Contraseña de la base. La app no la lee; sirve para la CLI.                                 |
+| `RESEND_API_KEY`                       | Para contacto | [Claves de API de Resend](https://resend.com/api-keys).                                     |
+| `CONTACT_TO_EMAIL`                     | Para contacto | Destino de los mensajes. Sin dominio verificado, debe ser el correo de tu cuenta de Resend. |
+| `CONTACT_FROM_EMAIL`                   | No            | Remitente. Por defecto `onboarding@resend.dev`.                                             |
+
+`SUPABASE_SECRET_KEY` salta las políticas RLS. No la subas al repositorio ni le pongas el prefijo `NEXT_PUBLIC_`.
+
+### 4. Arrancar
+
+```bash
+npm run dev
+```
+
+Abre <http://localhost:3000>. Para comprobar la conexión con Supabase:
+
+```bash
+curl http://localhost:3000/api/health/supabase
+# {"ok":true}
+```
+
+Esta ruta comprueba la URL y la clave publishable. No comprueba las tablas ni la clave secreta. Para eso, abre la biblioteca y guarda una puntuación en ROCAS.
+
+### Problemas comunes
+
+| Síntoma                                               | Causa y solución                                                                                    |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `supabaseUrl is required` o `supabaseKey is required` | Falta una variable de Supabase en `.env.local`.                                                     |
+| `No se pudo leer el catálogo`                         | Faltan las migraciones, la Data API está desactivada o la URL o la clave no son correctas.          |
+| `npm run build` falla                                 | El build lee el catálogo, así que necesita las variables y acceso a Supabase. También al desplegar. |
+| La puntuación no se guarda                            | Revisa `SUPABASE_SECRET_KEY`. La terminal del servidor muestra el motivo.                           |
+| Supabase deja de responder                            | Los proyectos gratuitos se pausan sin actividad. Reactívalo desde el panel.                         |
+| Los cambios de `.env.local` no se aplican             | Reinicia `npm run dev`.                                                                             |
+
+### Activar un juego nuevo
+
+1. Registra su motor en `lib/engines/registry.ts`.
+2. Ponlo como activo en la base: `update public.games set active = true where id = 'ID_DEL_JUEGO';`
+
+Debe haber siempre al menos un juego activo.
+
+Para diseñar el juego desde cero o portarlo de `references/started-games/`, usa la skill del proyecto. Escribe el spec y no toca código:
+
+```text
+/nuevo-juego 02-tetris
+/spec-impl NN-juego-caida
+```
+
+Entre los dos comandos, revisa el spec y cambia su estado a `Aprobado`.
 
 ## Commands
 
@@ -23,4 +165,17 @@ npm run build   # production build
 npm run start   # serve the production build
 npm run lint    # ESLint over the whole repo
 npx eslint app  # lint the app only, skipping the prototype
+```
+
+## Usa Spec Driven Design
+
+Basado en /spec y /spec-impl. Los specs están en `specs/`.
+
+Siguiendo las buenas practicas recomendadas aquí:
+https://github.com/Klerith/fernando-skills
+
+## Skills usadas
+
+```bash
+npx skills@latest add Klerith/fernando-skills
 ```

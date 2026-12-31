@@ -10,8 +10,7 @@ import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
 import type { Game } from "@/lib/games";
 import { useUser } from "@/lib/session";
-
-const INITIAL_RUN: EngineStats = { score: 0, level: 1, lives: 3 };
+import { storeSkin, useStoredSkin } from "@/lib/skin";
 
 export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> }) {
   const router = useRouter();
@@ -22,8 +21,9 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const needsKeyboard = isTouch;
   // El motor no se crea hasta saber si el navegador es táctil.
   const hasCanvas = hydrated && !needsKeyboard;
-  // Puntuación, nivel y vidas los da el motor.
-  const [{ score, level, lives }, setRun] = useState(INITIAL_RUN);
+  // Puntuación, nivel y vidas los da el motor. Hasta entonces (null), la barra usa los de ENGINES.
+  const [run, setRun] = useState<EngineStats | null>(null);
+  const { score, level, lives } = run ?? { score: 0, level: 1, lives: ENGINES[game.id]?.lives };
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -32,7 +32,21 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const runRef = useRef(0);
   const [editedName, setEditedName] = useState<string | null>(null);
   const name = editedName ?? (user ? user.name : "INVITADO");
-  const showLives = lives !== undefined && !ENGINES[game.id]?.livesInCanvas;
+
+  // Sin skins en ENGINES, skin queda sin valor y la barra no tiene botón.
+  const { skins, defaultSkin } = ENGINES[game.id] ?? {};
+  const storedSkin = useStoredSkin(game.id);
+  const skin =
+    skins?.find((s) => s.id === storedSkin) ?? skins?.find((s) => s.id === defaultSkin) ?? skins?.[0];
+
+  useEffect(() => {
+    if (skin) engineRef.current?.setSkin?.(skin.id);
+  }, [skin, hasCanvas]);
+
+  const nextSkin = () => {
+    if (!skins || !skin) return;
+    storeSkin(game.id, skins[(skins.indexOf(skin) + 1) % skins.length].id);
+  };
 
   // El motor sigue a la interfaz: se detiene en pausa y con el modal abierto.
   useEffect(() => {
@@ -61,7 +75,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   }, [needsKeyboard, over]);
 
   const resetScreen = () => {
-    setRun(INITIAL_RUN);
+    setRun(null);
     setPaused(false);
     setOver(false);
     setSaveStatus("idle");
@@ -114,13 +128,16 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat"><div className="l">Jugador</div><div className="v" style={{ color: "var(--ink)" }}>{name}</div></div>
           <div className="hud-stat"><div className="l">Puntuación</div><div className="v">{score.toLocaleString("es-ES")}</div></div>
-          {showLives && (
+          {lives !== undefined && (
             <div className="hud-stat lives"><div className="l">Vidas</div><div className="v">{"♥ ".repeat(lives).trim() || "—"}</div></div>
           )}
           <div className="hud-stat level"><div className="l">Nivel</div><div className="v">{String(level).padStart(2, "0")}</div></div>
         </div>
         <div className="hud-actions">
           {/* Se quita el foco para que Espacio no vuelva a pulsar el botón. */}
+          {skin && (
+            <button className="btn skin" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); nextSkin(); }}>SKIN: {skin.name.toUpperCase()}</button>
+          )}
           <button className="btn yellow" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); setPaused((p) => !p); }}>{paused ? "REANUDAR" : "PAUSA"}</button>
           <button className="btn magenta" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); setOver(true); }}>FIN</button>
           <button className="btn ghost" onClick={() => router.push(`/juegos/${game.id}`)}>SALIR</button>

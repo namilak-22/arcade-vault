@@ -10,6 +10,7 @@ export type GameEngine = {
   resume: () => void;
   restart: () => void; // partida nueva, sin pausa
   destroy: () => void; // detiene el bucle y quita los listeners
+  setSkin?: (id: string) => void; // cambia el aspecto y redibuja, también en pausa
 };
 
 export type CreateEngine = (
@@ -22,5 +23,7 @@ export type EngineDefinition = {
   create: CreateEngine;
   width: number;
   height: number;
-  livesInCanvas?: boolean; // la barra no muestra las vidas
+  lives?: number; // vidas con las que empieza la barra; sin valor, el juego no tiene vidas
+  skins?: { id: string; name: string }[]; // sin valor, la barra no tiene botón de skin
+  defaultSkin?: string;
 };

@@ -330,24 +330,6 @@ class Pickup {
   }
 }
 
-// ── Vidas ─────────────────────────────────────────────────────────────────────
-function drawLifeIcon(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-Math.PI / 2);
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 1.2;
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(9, 0);
-  ctx.lineTo(-6, -5);
-  ctx.lineTo(-3, 0);
-  ctx.lineTo(-6, 5);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.restore();
-}
-
 // ── Motor ─────────────────────────────────────────────────────────────────────
 type GameState = "playing" | "dead" | "gameover";
 
@@ -551,11 +533,9 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
   }
 
   // ── Dibujo ──────────────────────────────────────────────────────────────────
-  // Puntuación, nivel y fin de partida los muestra el reproductor.
+  // Puntuación, vidas, nivel y fin de partida los muestra el reproductor.
   function drawHUD() {
     ctx.font = "15px monospace";
-
-    for (let i = 0; i < lives; i++) drawLifeIcon(ctx, W - 16 - i * 22, 18);
 
     if (tripleTimer > 0) {
       ctx.textAlign = "center";
