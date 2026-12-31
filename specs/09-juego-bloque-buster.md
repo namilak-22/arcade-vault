@@ -1,6 +1,6 @@
 # SPEC 09 — Juego: BLOQUE BUSTER
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06, SPEC 07, SPEC 08
 > **Date:** 2026-12-31
 > **Objective:** Hacer jugable BLOQUE BUSTER, un port de «Rebote», el Arkanoid de referencia, con su leaderboard.
@@ -138,49 +138,49 @@ Para comprobar los niveles altos y la victoria se puede cambiar el nivel inicial
 
 **Build**
 
-- [ ] `npm run build` termina sin errores.
-- [ ] `npx eslint app components lib` termina sin errores.
-- [ ] La consola no muestra errores ni avisos de hidratación en `/juegos/bloque-buster/jugar`.
+- [x] `npm run build` termina sin errores.
+- [x] `npx eslint app components lib` termina sin errores.
+- [x] La consola no muestra errores ni avisos de hidratación en `/juegos/bloque-buster/jugar`.
 
 **Juego**
 
-- [ ] La partida empieza con puntuación 0, 3 vidas y nivel 01, con la pelota sobre la paleta y la ayuda de saque visible.
-- [ ] `Espacio` y el clic izquierdo sacan, y la ayuda desaparece.
-- [ ] La paleta se mueve con `←`, `→`, `A`, `D` y el ratón, sin salirse del campo.
-- [ ] Con la ventana a distintos tamaños, el centro de la paleta queda bajo el cursor.
-- [ ] La pelota rebota en las paredes, en la franja superior y en la paleta, con un ángulo según el punto de impacto.
-- [ ] Un bloque de color se rompe de un golpe, se desmorona en su color y suma 10.
-- [ ] Un bloque gris se agrieta al primer golpe, y al segundo se rompe en gris y suma 20.
-- [ ] Suena el rebote al chocar y la rotura al romper un bloque.
-- [ ] Al caer la pelota se pierde una vida y se espera un nuevo saque.
-- [ ] Al completar un nivel del 1 al 4 aparece el mensaje y se gana una vida, sin pasar de 5.
-- [ ] `Espacio` o clic cargan el nivel siguiente, y la barra muestra su número.
-- [ ] Cada nivel tiene la forma, la velocidad y el ancho de paleta del original.
-- [ ] Al perder la última vida se abre el modal.
-- [ ] Al romper el último bloque del nivel 5 se ve su animación y después se abre el modal.
-- [ ] Romper todos los bloques de los niveles 1 a 5 suma 600, 320, 480, 520 y 840 puntos.
+- [x] La partida empieza con puntuación 0, 3 vidas y nivel 01, con la pelota sobre la paleta y la ayuda de saque visible.
+- [x] `Espacio` y el clic izquierdo sacan, y la ayuda desaparece.
+- [x] La paleta se mueve con `←`, `→`, `A`, `D` y el ratón, sin salirse del campo.
+- [x] Con la ventana a distintos tamaños, el centro de la paleta queda bajo el cursor.
+- [x] La pelota rebota en las paredes, en la franja superior y en la paleta, con un ángulo según el punto de impacto.
+- [x] Un bloque de color se rompe de un golpe, se desmorona en su color y suma 10.
+- [x] Un bloque gris se agrieta al primer golpe, y al segundo se rompe en gris y suma 20.
+- [x] Suena el rebote al chocar y la rotura al romper un bloque.
+- [x] Al caer la pelota se pierde una vida y se espera un nuevo saque.
+- [x] Al completar un nivel del 1 al 4 aparece el mensaje y se gana una vida, sin pasar de 5.
+- [x] `Espacio` o clic cargan el nivel siguiente, y la barra muestra su número.
+- [x] Cada nivel tiene la forma, la velocidad y el ancho de paleta del original.
+- [x] Al perder la última vida se abre el modal.
+- [x] Al romper el último bloque del nivel 5 se ve su animación y después se abre el modal.
+- [x] Romper todos los bloques de los niveles 1 a 5 suma 600, 320, 480, 520 y 840 puntos.
 
 **Plataforma**
 
-- [ ] `PAUSA`, `P` y cambiar de pestaña detienen la partida y el sonido; al reanudar no salta.
-- [ ] En pausa y con el modal abierto, el ratón no mueve la paleta.
-- [ ] Al terminar se abre el modal con la puntuación de la barra.
-- [ ] En el nombre del modal se pueden escribir `P`, `A`, `D` y espacios.
-- [ ] `FIN` abre el modal y `JUGAR DE NUEVO` empieza de cero.
-- [ ] Tras entrar y salir varias veces, cada pulsación actúa una sola vez y cada golpe suena una sola vez.
-- [ ] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
-- [ ] Emulando un dispositivo táctil aparece el aviso y no hay canvas.
+- [x] `PAUSA`, `P` y cambiar de pestaña detienen la partida y el sonido; al reanudar no salta.
+- [x] En pausa y con el modal abierto, el ratón no mueve la paleta.
+- [x] Al terminar se abre el modal con la puntuación de la barra.
+- [x] En el nombre del modal se pueden escribir `P`, `A`, `D` y espacios.
+- [x] `FIN` abre el modal y `JUGAR DE NUEVO` empieza de cero.
+- [x] Tras entrar y salir varias veces, cada pulsación actúa una sola vez y cada golpe suena una sola vez.
+- [x] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
+- [x] Emulando un dispositivo táctil aparece el aviso y no hay canvas.
 
 **Catálogo y leaderboard**
 
-- [ ] BLOQUE BUSTER aparece en inicio, biblioteca y salón.
-- [ ] Guardar crea una fila en `scores` con `game_id = 'bloque-buster'`.
-- [ ] El detalle y el salón muestran la fila sin recargar, con `best` y `plays` al día.
+- [x] BLOQUE BUSTER aparece en inicio, biblioteca y salón.
+- [x] Guardar crea una fila en `scores` con `game_id = 'bloque-buster'`.
+- [x] El detalle y el salón muestran la fila sin recargar, con `best` y `plays` al día.
 
 **Sin regresiones**
 
-- [ ] ROCAS y CAÍDA se juegan y guardan como antes.
-- [ ] `references/` no tiene cambios.
+- [x] ROCAS y CAÍDA se juegan y guardan como antes.
+- [x] `references/` no tiene cambios.
 
 ## Decisions
 
