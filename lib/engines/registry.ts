@@ -1,5 +1,6 @@
 import { createArkanoid } from "./arkanoid";
 import { createAsteroids } from "./asteroids";
+import { createSnake } from "./snake";
 import { createTetris, TETRIS_SKINS } from "./tetris";
 import type { EngineDefinition } from "./types";
 
@@ -24,4 +25,5 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     height: 600,
     lives: 3,
   },
+  serpentina: { create: createSnake, width: 800, height: 600 }, // sin vidas
 };
