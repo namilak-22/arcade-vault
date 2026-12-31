@@ -1,3 +1,4 @@
+import { createArkanoid } from "./arkanoid";
 import { createAsteroids } from "./asteroids";
 import { createTetris, TETRIS_SKINS } from "./tetris";
 import type { EngineDefinition } from "./types";
@@ -16,5 +17,11 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     height: 600,
     skins: TETRIS_SKINS,
     defaultSkin: "neon",
+  },
+  "bloque-buster": {
+    create: createArkanoid,
+    width: 800,
+    height: 600,
+    lives: 3,
   },
 };
