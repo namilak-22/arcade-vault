@@ -1,6 +1,6 @@
 # SPEC 08 — Juego: CAÍDA
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06, SPEC 07
 > **Date:** 2026-12-31
 > **Objective:** Hacer jugable CAÍDA, un port del Tetris de referencia, con su leaderboard.
@@ -168,61 +168,61 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 
 **Build**
 
-- [ ] `npm run build` termina sin errores.
-- [ ] `npx eslint app components lib` termina sin errores.
-- [ ] La consola no muestra errores ni avisos de hidratación en `/juegos/caida/jugar`.
+- [x] `npm run build` termina sin errores.
+- [x] `npx eslint app components lib` termina sin errores.
+- [x] La consola no muestra errores ni avisos de hidratación en `/juegos/caida/jugar`.
 
 **Selector**
 
-- [ ] Al entrar aparece el selector con nivel 1 y no cae ninguna pieza.
-- [ ] `←` y `→` cambian el nivel entre 1 y 10, y la barra muestra el mismo.
-- [ ] `Espacio` y `Enter` empiezan la partida en el nivel elegido.
-- [ ] Mantener `Espacio` al empezar no deja caer la primera pieza.
-- [ ] Tras `JUGAR DE NUEVO` aparece el selector con el último nivel marcado.
-- [ ] `FIN` en el selector abre el modal con 0.
+- [x] Al entrar aparece el selector con nivel 1 y no cae ninguna pieza.
+- [x] `←` y `→` cambian el nivel entre 1 y 10, y la barra muestra el mismo.
+- [x] `Espacio` y `Enter` empiezan la partida en el nivel elegido.
+- [x] Mantener `Espacio` al empezar no deja caer la primera pieza.
+- [x] Tras `JUGAR DE NUEVO` aparece el selector con el último nivel marcado.
+- [x] `FIN` en el selector abre el modal con 0.
 
 **Skins y pausa**
 
-- [ ] Sin preferencia guardada, o con un valor no válido, se usa Neon.
-- [ ] El botón de la barra recorre las cuatro skins en el selector, en partida y en pausa, y el cambio se ve al momento.
-- [ ] La skin elegida se mantiene tras `JUGAR DE NUEVO` y tras recargar la página, sin errores de hidratación.
-- [ ] Tras pulsar el botón, `Espacio` no vuelve a cambiar la skin.
-- [ ] ROCAS no muestra el botón de skin.
+- [x] Sin preferencia guardada, o con un valor no válido, se usa Neon.
+- [x] El botón de la barra recorre las cuatro skins en el selector, en partida y en pausa, y el cambio se ve al momento.
+- [x] La skin elegida se mantiene tras `JUGAR DE NUEVO` y tras recargar la página, sin errores de hidratación.
+- [x] Tras pulsar el botón, `Espacio` no vuelve a cambiar la skin.
+- [x] ROCAS no muestra el botón de skin.
 
 **Juego**
 
-- [ ] La partida empieza con puntuación 0, 0 líneas y sin vidas en la barra.
-- [ ] La pieza se mueve, rota (con desplazamiento junto a la pared) y baja con las teclas de la tabla; al mantenerlas se repiten.
-- [ ] La caída instantánea suma 2 puntos por celda y `↓` suma 1 por fila.
-- [ ] Limpiar 1, 2, 3 y 4 líneas suma 100, 300, 500 y 800 por el nivel.
-- [ ] Cada 10 líneas sube el nivel y la caída se acelera.
-- [ ] La fantasma marca dónde aterriza la pieza y `SIGUIENTE` muestra la que sale después.
-- [ ] La tuerca no sale.
-- [ ] Bomba, Rayo, Tinte y Gravedad hacen lo que hacen en el original y ninguno queda fijo en el tablero.
-- [ ] Congelar detiene la caída 5 s con su barra, y se puede seguir moviendo.
-- [ ] Una fila con un comodín y un solo hueco se limpia.
-- [ ] Cuando la pieza nueva no cabe, se abre el modal.
+- [x] La partida empieza con puntuación 0, 0 líneas y sin vidas en la barra.
+- [x] La pieza se mueve, rota (con desplazamiento junto a la pared) y baja con las teclas de la tabla; al mantenerlas se repiten.
+- [x] La caída instantánea suma 2 puntos por celda y `↓` suma 1 por fila.
+- [x] Limpiar 1, 2, 3 y 4 líneas suma 100, 300, 500 y 800 por el nivel.
+- [x] Cada 10 líneas sube el nivel y la caída se acelera.
+- [x] La fantasma marca dónde aterriza la pieza y `SIGUIENTE` muestra la que sale después.
+- [x] La tuerca no sale.
+- [x] Bomba, Rayo, Tinte y Gravedad hacen lo que hacen en el original y ninguno queda fijo en el tablero.
+- [x] Congelar detiene la caída 5 s con su barra, y se puede seguir moviendo.
+- [x] Una fila con un comodín y un solo hueco se limpia.
+- [x] Cuando la pieza nueva no cabe, se abre el modal.
 
 **Plataforma**
 
-- [ ] `PAUSA`, `P` y cambiar de pestaña detienen la partida; al reanudar no salta, y Congelar conserva el tiempo que le quedaba.
-- [ ] Al terminar se abre el modal con la puntuación de la barra.
-- [ ] En el nombre del modal se pueden escribir `P`, `X` y espacios.
-- [ ] `FIN` abre el modal y `JUGAR DE NUEVO` empieza de cero.
-- [ ] Tras entrar y salir varias veces, cada pulsación actúa una sola vez.
-- [ ] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
-- [ ] Emulando un dispositivo táctil aparece el aviso, no hay canvas y la barra no muestra vidas.
+- [x] `PAUSA`, `P` y cambiar de pestaña detienen la partida; al reanudar no salta, y Congelar conserva el tiempo que le quedaba.
+- [x] Al terminar se abre el modal con la puntuación de la barra.
+- [x] En el nombre del modal se pueden escribir `P`, `X` y espacios.
+- [x] `FIN` abre el modal y `JUGAR DE NUEVO` empieza de cero.
+- [x] Tras entrar y salir varias veces, cada pulsación actúa una sola vez.
+- [x] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
+- [x] Emulando un dispositivo táctil aparece el aviso, no hay canvas y la barra no muestra vidas.
 
 **Catálogo y leaderboard**
 
-- [ ] CAÍDA aparece en inicio, biblioteca y salón.
-- [ ] Guardar crea una fila en `scores` con `game_id = 'caida'`.
-- [ ] El detalle y el salón muestran la fila sin recargar, con `best` y `plays` al día.
+- [x] CAÍDA aparece en inicio, biblioteca y salón.
+- [x] Guardar crea una fila en `scores` con `game_id = 'caida'`.
+- [x] El detalle y el salón muestran la fila sin recargar, con `best` y `plays` al día.
 
 **Sin regresiones**
 
-- [ ] ROCAS se juega y guarda como antes, y su barra muestra 3 vidas, también en táctil.
-- [ ] `references/` no tiene cambios.
+- [x] ROCAS se juega y guarda como antes, y su barra muestra 3 vidas, también en táctil.
+- [x] `references/` no tiene cambios.
 
 ## Decisions
 

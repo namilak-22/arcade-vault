@@ -18,7 +18,11 @@ Hecha con Next.js 16, React 19, Tailwind CSS 4, Supabase y Resend.
 
 ### Juegos
 
-Solo aparecen los juegos marcados como activos en la base de datos. Hoy el único con motor es **ROCAS**.
+Solo aparecen los juegos marcados como activos en la base de datos. Hoy tienen motor **ROCAS** y **CAÍDA**.
+
+Los dos necesitan teclado. En pantallas táctiles se muestra un aviso. En ambos, `P` pausa y reanuda.
+
+#### ROCAS
 
 | Tecla     | Acción                |
 | --------- | --------------------- |
@@ -26,9 +30,20 @@ Solo aparecen los juegos marcados como activos en la base de datos. Hoy el únic
 | `↑`       | Acelerar              |
 | `Espacio` | Disparar              |
 | `B`       | Detonar la Bomba Nova |
-| `P`       | Pausar y reanudar     |
 
-El juego necesita teclado. En pantallas táctiles se muestra un aviso.
+#### CAÍDA
+
+Un juego de piezas que caen, con power-ups (Bomba, Rayo, Tinte, Gravedad y Congelar) y comodín. Antes de cada partida se elige el nivel inicial, del 1 al 10. Los puntos se multiplican por el nivel.
+
+| Tecla     | En el selector   | En la partida            |
+| --------- | ---------------- | ------------------------ |
+| `←` `→`   | Cambiar el nivel | Mover la pieza           |
+| `↑` o `X` |                  | Rotar en sentido horario |
+| `↓`       |                  | Bajar una fila           |
+| `Espacio` | Empezar          | Caída instantánea        |
+| `Enter`   | Empezar          |                          |
+
+El botón `SKIN` de la barra del reproductor cambia entre Retro, Neon, Pastel y Pixel art, también durante la partida. La elección se guarda en el navegador.
 
 ### Limitaciones actuales
 
@@ -58,6 +73,7 @@ Crea un proyecto en Supabase y aplica las migraciones de `supabase/migrations/`.
 1. `20261230174859_catalogo_y_leaderboard.sql`
 2. `20261230180543_juegos_iniciales.sql`
 3. `20261230220727_juegos_activos.sql`
+4. `20261231170200_activar_caida.sql`
 
 **B. Con la CLI:** `TU_PROJECT_REF` es el identificador que aparece en la URL del proyecto. La CLI puede pedir la contraseña de la base de datos.
 
