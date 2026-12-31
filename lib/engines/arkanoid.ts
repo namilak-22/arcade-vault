@@ -10,7 +10,7 @@ import {
   type BlockColor,
   type Frame,
 } from "./arkanoid-sprites";
-import type { CreateEngine } from "./types";
+import type { CreateEngine, EngineStats } from "./types";
 
 // ── Lienzo y entrada ──────────────────────────────────────────────────────────
 const W = 800;
@@ -19,6 +19,8 @@ const ASSETS = "/assets/bloque-buster";
 
 const LEFT_KEYS = ["ArrowLeft", "KeyA"];
 const RIGHT_KEYS = ["ArrowRight", "KeyD"];
+// Teclas que no deben desplazar la página durante la partida.
+const GAME_KEYS = [...LEFT_KEYS, ...RIGHT_KEYS, "Space"];
 
 // ── Paleta y pelota ───────────────────────────────────────────────────────────
 const PADDLE_HEIGHT = 14;
@@ -181,7 +183,7 @@ function createBlocks(layout: string[]): Block[] {
   );
 }
 
-export const createArkanoid: CreateEngine = (canvas) => {
+export const createArkanoid: CreateEngine = (canvas, callbacks) => {
   const ctx = canvas.getContext("2d")!;
   const state: State = {
     screen: "serve",
@@ -202,9 +204,25 @@ export const createArkanoid: CreateEngine = (canvas) => {
   // Teclas de movimiento que están presionadas.
   const pressedKeys = new Set<string>();
 
-  // El sonido llega con la entrada y el bucle.
-  function playSound(name: "bounce" | "break") {
-    void name;
+  // ── Sonido ──────────────────────────────────────────────────────────────────
+  const sounds = {
+    bounce: new Audio(`${ASSETS}/ball-bounce.mp3`),
+    break: new Audio(`${ASSETS}/break-sound.mp3`),
+  };
+  const playing = new Set<HTMLAudioElement>(); // copias que están sonando
+
+  // Cada golpe suena en una copia, para que los golpes seguidos no se corten.
+  function playSound(name: keyof typeof sounds) {
+    const sound = sounds[name].cloneNode() as HTMLAudioElement;
+    playing.add(sound);
+    sound.onended = () => playing.delete(sound);
+    // Si el navegador rechaza la reproducción, el juego sigue sin sonido.
+    sound.play().catch(() => playing.delete(sound));
+  }
+
+  function stopSounds() {
+    for (const sound of playing) sound.pause();
+    playing.clear();
   }
 
   // ── Paleta ──────────────────────────────────────────────────────────────────
@@ -556,18 +574,138 @@ export const createArkanoid: CreateEngine = (canvas) => {
   sheet.onerror = () => console.error("No se pudo cargar la hoja de sprites");
   sheet.src = `${ASSETS}/spritesheet-breakout.png`;
 
-  resetGame();
-  render(); // el campo se ve mientras carga la imagen
+  // ── Entrada ─────────────────────────────────────────────────────────────────
+  let paused = false;
 
-  // La entrada y el bucle llegan en el paso siguiente.
-  return {
-    pause: () => {},
-    resume: () => {},
-    restart: () => {},
-    destroy: () => {
-      // Si la imagen aún no cargó, que al llegar no dibuje nada.
-      sheet.onload = null;
-      sheet.onerror = null;
-    },
-  };
+  // En pausa (también con el modal abierto) o sin partida, la entrada se ignora.
+  const ignoresInput = () =>
+    paused || state.screen === "won" || state.screen === "lost";
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (ignoresInput()) return;
+    // Los atajos del navegador no se capturan.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!GAME_KEYS.includes(e.code)) return;
+    e.preventDefault();
+    if (e.code !== "Space") pressedKeys.add(e.code);
+    else if (!e.repeat) pressAction();
+  }
+
+  function onKeyUp(e: KeyboardEvent) {
+    pressedKeys.delete(e.code);
+  }
+
+  // Si la ventana pierde el foco no llega el keyup.
+  function onBlur() {
+    pressedKeys.clear();
+  }
+
+  // El centro de la paleta sigue al ratón, aunque el cursor salga del canvas.
+  function onMouseMove(e: MouseEvent) {
+    if (ignoresInput()) return;
+    // Escala y franja lateral de object-fit: contain.
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / W, rect.height / H);
+    if (!scale) return;
+    const offsetX = (rect.width - W * scale) / 2;
+    const x = (e.clientX - rect.left - offsetX) / scale;
+    movePaddleTo(x - state.paddle.w / 2);
+  }
+
+  function onMouseDown(e: MouseEvent) {
+    if (e.button !== 0 || ignoresInput()) return;
+    pressAction();
+  }
+
+  // ── Avisos ──────────────────────────────────────────────────────────────────
+  let sent: EngineStats | null = null;
+  let gameOverSent = false;
+
+  function notify() {
+    const { score, level, lives } = state;
+    if (
+      !sent ||
+      sent.score !== score ||
+      sent.level !== level ||
+      sent.lives !== lives
+    ) {
+      sent = { score, level, lives };
+      callbacks.onStats(sent);
+    }
+    if ((state.screen === "won" || state.screen === "lost") && !gameOverSent) {
+      gameOverSent = true;
+      callbacks.onGameOver(score);
+    }
+  }
+
+  // ── Bucle ───────────────────────────────────────────────────────────────────
+  let frame = 0;
+  let lastTime: number | null = null;
+  let destroyed = false;
+
+  function loop(ts: number) {
+    // Se pide antes de avisar: un aviso puede pausar o destruir el motor.
+    frame = requestAnimationFrame(loop);
+    const dt =
+      lastTime === null ? 0 : Math.min((ts - lastTime) / 1000, MAX_FRAME_TIME);
+    lastTime = ts;
+    update(dt);
+    render();
+    notify();
+  }
+
+  function start() {
+    lastTime = null; // el tiempo parado no cuenta
+    frame = requestAnimationFrame(loop);
+  }
+
+  function pause() {
+    if (paused || destroyed) return;
+    paused = true;
+    cancelAnimationFrame(frame);
+    pressedKeys.clear();
+    stopSounds();
+  }
+
+  function resume() {
+    if (!paused || destroyed) return;
+    paused = false;
+    start();
+  }
+
+  function restart() {
+    if (destroyed) return;
+    cancelAnimationFrame(frame);
+    resetGame();
+    pressedKeys.clear();
+    paused = false;
+    sent = null;
+    gameOverSent = false;
+    start();
+    render(); // el campo se ve aunque la imagen aún no haya cargado
+    notify();
+  }
+
+  function destroy() {
+    destroyed = true;
+    cancelAnimationFrame(frame);
+    stopSounds();
+    // Si la imagen aún no cargó, que al llegar no dibuje nada.
+    sheet.onload = null;
+    sheet.onerror = null;
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
+    window.removeEventListener("blur", onBlur);
+    window.removeEventListener("mousemove", onMouseMove);
+    canvas.removeEventListener("mousedown", onMouseDown);
+  }
+
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
+  window.addEventListener("blur", onBlur);
+  window.addEventListener("mousemove", onMouseMove);
+  canvas.addEventListener("mousedown", onMouseDown);
+  restart();
+
+  return { pause, resume, restart, destroy };
 };
