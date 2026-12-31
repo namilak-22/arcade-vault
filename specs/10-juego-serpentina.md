@@ -1,6 +1,6 @@
 # SPEC 10 — Juego: SERPENTINA
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06, SPEC 07, SPEC 08, SPEC 09
 > **Date:** 2026-12-31
 > **Objective:** Hacer jugable SERPENTINA, un Snake de teclado en el que la serpiente come frutas y crece, con su leaderboard.
@@ -145,18 +145,18 @@ where id = 'serpentina';
 
 Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 404: los pasos anteriores se comprueban con build y lint.
 
-1. Copiar `fruits.png` a `public/assets/serpentina/`.
-2. Crear `lib/engines/snake-sprites.ts` con los datos de la tabla.
-3. Crear `lib/engines/snake.ts` con las constantes y el estado.
-4. Añadir la actualización y las reglas.
-5. Añadir la carga de la imagen y el dibujo.
-6. Añadir la entrada, el bucle, `pause`, `resume`, `restart`, `destroy` y los dos avisos.
-7. Registrar el motor en `ENGINES`.
-8. Escribir la migración, mostrarla, esperar confirmación y aplicarla. Desde aquí se puede jugar.
-9. Actualizar `README.md`:
-   - En «Juegos», añadir SERPENTINA a la lista, sus controles y el crédito «Sprites de frutas: Google Snake, vía The Spriters Resource».
-   - Corregir «Los tres necesitan teclado» y «En los tres» para cuatro juegos.
-   - En «Preparar Supabase», añadir la migración nueva. «Catálogo de 8 juegos» no cambia.
+1. ~~Copiar `fruits.png` a `public/assets/serpentina/`.~~
+2. ~~Crear `lib/engines/snake-sprites.ts` con los datos de la tabla.~~
+3. ~~Crear `lib/engines/snake.ts` con las constantes y el estado.~~
+4. ~~Añadir la actualización y las reglas.~~
+5. ~~Añadir la carga de la imagen y el dibujo.~~
+6. ~~Añadir la entrada, el bucle, `pause`, `resume`, `restart`, `destroy` y los dos avisos.~~
+7. ~~Registrar el motor en `ENGINES`.~~
+8. ~~Escribir la migración, mostrarla, esperar confirmación y aplicarla. Desde aquí se puede jugar.~~
+9. ~~Actualizar `README.md`:~~
+   - ~~En «Juegos», añadir SERPENTINA a la lista, sus controles y el crédito «Sprites de frutas: Google Snake, vía The Spriters Resource».~~
+   - ~~Corregir «Los tres necesitan teclado» y «En los tres» para cuatro juegos.~~
+   - ~~En «Preparar Supabase», añadir la migración nueva. «Catálogo de 8 juegos» no cambia.~~
 
 Para comprobar la victoria se puede reducir el tablero o alargar la serpiente inicial de forma temporal. El cambio se revierte antes de terminar.
 
@@ -164,46 +164,46 @@ Para comprobar la victoria se puede reducir el tablero o alargar la serpiente in
 
 **Build**
 
-- [ ] `npm run build` termina sin errores.
-- [ ] `npx eslint app components lib` termina sin errores.
-- [ ] La consola no muestra errores ni avisos de hidratación en `/juegos/serpentina/jugar`.
+- [x] `npm run build` termina sin errores.
+- [x] `npx eslint app components lib` termina sin errores.
+- [x] La consola no muestra errores ni avisos de hidratación en `/juegos/serpentina/jugar`.
 
 **Juego**
 
-- [ ] La partida empieza con puntuación 0, nivel 01 y sin vidas en la barra.
-- [ ] La serpiente mide 3 casillas, está quieta y se ve la ayuda de inicio.
-- [ ] `←` y `A` no arrancan la partida. `↑`, `↓`, `→`, `W`, `S` y `D` sí, y la ayuda desaparece.
-- [ ] La serpiente gira con las flechas y con `WASD`.
-- [ ] Pulsar la dirección contraria no la invierte.
-- [ ] Dos giros pulsados muy seguidos se ejecutan en dos pasos consecutivos, sin morderse el cuello.
-- [ ] Al comer una fruta suma 10, crece 1 casilla y aparece otra en una casilla libre.
-- [ ] Las frutas cambian de dibujo, sin suavizado dentro del canvas ni restos de la fruta vecina.
-- [ ] Cada 5 frutas sube el nivel. La velocidad aumenta hasta el nivel 10; después el número sigue subiendo y la velocidad no.
-- [ ] Chocar con cualquiera de las cuatro paredes abre el modal.
-- [ ] Chocar con el cuerpo abre el modal.
-- [ ] Entrar en la casilla que la cola deja libre no termina la partida.
-- [ ] Al llenar el tablero se abre el modal.
+- [x] La partida empieza con puntuación 0, nivel 01 y sin vidas en la barra.
+- [x] La serpiente mide 3 casillas, está quieta y se ve la ayuda de inicio.
+- [x] `←` y `A` no arrancan la partida. `↑`, `↓`, `→`, `W`, `S` y `D` sí, y la ayuda desaparece.
+- [x] La serpiente gira con las flechas y con `WASD`.
+- [x] Pulsar la dirección contraria no la invierte.
+- [x] Dos giros pulsados muy seguidos se ejecutan en dos pasos consecutivos, sin morderse el cuello.
+- [x] Al comer una fruta suma 10, crece 1 casilla y aparece otra en una casilla libre.
+- [x] Las frutas cambian de dibujo, sin suavizado dentro del canvas ni restos de la fruta vecina.
+- [x] Cada 5 frutas sube el nivel. La velocidad aumenta hasta el nivel 10; después el número sigue subiendo y la velocidad no.
+- [x] Chocar con cualquiera de las cuatro paredes abre el modal.
+- [x] Chocar con el cuerpo abre el modal.
+- [x] Entrar en la casilla que la cola deja libre no termina la partida.
+- [x] Al llenar el tablero se abre el modal.
 
 **Plataforma**
 
-- [ ] `PAUSA`, `P` y cambiar de pestaña detienen la partida; al reanudar no salta.
-- [ ] Al terminar se abre el modal con la puntuación de la barra.
-- [ ] En el nombre del modal se pueden escribir `P`, `W`, `A`, `S`, `D` y espacios.
-- [ ] `FIN` abre el modal y `JUGAR DE NUEVO` empieza de cero.
-- [ ] Tras entrar y salir varias veces, cada pulsación actúa una sola vez y la velocidad es la misma.
-- [ ] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
-- [ ] Emulando un dispositivo táctil aparece el aviso y no hay canvas.
+- [x] `PAUSA`, `P` y cambiar de pestaña detienen la partida; al reanudar no salta.
+- [x] Al terminar se abre el modal con la puntuación de la barra.
+- [x] En el nombre del modal se pueden escribir `P`, `W`, `A`, `S`, `D` y espacios.
+- [x] `FIN` abre el modal y `JUGAR DE NUEVO` empieza de cero.
+- [x] Tras entrar y salir varias veces, cada pulsación actúa una sola vez y la velocidad es la misma.
+- [x] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
+- [x] Emulando un dispositivo táctil aparece el aviso y no hay canvas.
 
 **Catálogo y leaderboard**
 
-- [ ] SERPENTINA aparece en inicio, biblioteca y salón, y su detalle muestra el texto nuevo.
-- [ ] Guardar crea una fila en `scores` con `game_id = 'serpentina'`.
-- [ ] El detalle y el salón muestran la fila sin recargar, con `best` y `plays` al día.
+- [x] SERPENTINA aparece en inicio, biblioteca y salón, y su detalle muestra el texto nuevo.
+- [x] Guardar crea una fila en `scores` con `game_id = 'serpentina'`.
+- [x] El detalle y el salón muestran la fila sin recargar, con `best` y `plays` al día.
 
 **Sin regresiones**
 
-- [ ] ROCAS, CAÍDA y BLOQUE BUSTER se juegan y guardan como antes.
-- [ ] `references/` no tiene cambios.
+- [x] ROCAS, CAÍDA y BLOQUE BUSTER se juegan y guardan como antes.
+- [x] `references/` no tiene cambios.
 
 ## Decisions
 
