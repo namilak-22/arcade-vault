@@ -196,7 +196,7 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 - **Sí:** conservar tuerca y power-ups.
 - **Sí:** selector de nivel antes de cada partida. **No:** solo al entrar, ni siempre nivel 1.
 - **Sí:** puntos multiplicados por el nivel como en el original, para premiar el riesgo. **No:** multiplicador contado desde 1.
-- **Sí:** skin Neon fija, acorde con el sitio. **No:** selector de skins ni tema.
+- **Sí:** skin Neon fija, acorde con el sitio. **Sí:** selector de skins se mantenga y en el inicio del juego se pueda elegir el tema en el canvas y que en la pausa igual este el selector del tema, esto a nivel del canvas del juego y que se guarde su preferencia del skin en el local storage.
 - **Sí:** tablero centrado con panel lateral. **No:** leyenda de teclas en el canvas.
 - **Sí:** vidas iniciales en `ENGINES`. **No:** condicionar `game-player.tsx` por el id del juego.
 - **Sí:** ignorar atajos con `Cmd`, `Ctrl` o `Alt`, para no bloquear los del navegador.
