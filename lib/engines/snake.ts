@@ -26,6 +26,21 @@ const MAX_PENDING_TURNS = 2;
 // ── Entrada ───────────────────────────────────────────────────────────────────
 type Direction = "up" | "down" | "left" | "right";
 
+const OPPOSITES: Record<Direction, Direction> = {
+  up: "down",
+  down: "up",
+  left: "right",
+  right: "left",
+};
+
+// Lo que avanza la cabeza en cada dirección, en casillas.
+const STEPS: Record<Direction, Cell> = {
+  up: { col: 0, row: -1 },
+  down: { col: 0, row: 1 },
+  left: { col: -1, row: 0 },
+  right: { col: 1, row: 0 },
+};
+
 const KEY_DIRECTIONS: Partial<Record<string, Direction>> = {
   ArrowUp: "up",
   KeyW: "up",
@@ -69,9 +84,8 @@ type State = {
   score: number;
 };
 
-// La fruta se coloca después, en una casilla libre.
 function createInitialState(): State {
-  return {
+  const state: State = {
     screen: "waiting",
     snake: Array.from({ length: START_LENGTH }, (_, i) => ({
       col: START_HEAD_COL - i,
@@ -84,4 +98,88 @@ function createInitialState(): State {
     eaten: 0,
     score: 0,
   };
+  placeFruit(state);
+  return state;
+}
+
+// ── Actualización ─────────────────────────────────────────────────────────────
+const levelFor = (eaten: number) => 1 + Math.floor(eaten / FRUITS_PER_LEVEL);
+
+// Casillas por segundo. El nivel sigue subiendo después del tope.
+const speedFor = (level: number) =>
+  Math.min(BASE_SPEED + level - 1, MAX_SPEED);
+
+const sameCell = (a: Cell, b: Cell) => a.col === b.col && a.row === b.row;
+
+const randomItem = <T>(items: T[]) =>
+  items[Math.floor(Math.random() * items.length)];
+
+// Pone una fruta al azar en una casilla libre, o ninguna si no queda sitio.
+function placeFruit(state: State) {
+  const taken = new Set(state.snake.map(({ col, row }) => row * COLS + col));
+  const free = Array.from({ length: COLS * ROWS }, (_, i) => i).filter(
+    (i) => !taken.has(i),
+  );
+  if (free.length === 0) {
+    state.fruit = null;
+    return;
+  }
+  const index = randomItem(free);
+  state.fruit = {
+    col: index % COLS,
+    row: Math.floor(index / COLS),
+    sprite: randomItem(FRUITS),
+  };
+}
+
+// Guarda el giro que pide una tecla. La primera dirección arranca la partida.
+function turn(state: State, direction: Direction) {
+  if (state.screen === "waiting") {
+    // La cola está a la izquierda: no se puede salir hacia allí.
+    if (direction === "left") return;
+    state.screen = "playing";
+  }
+  if (state.screen !== "playing") return;
+
+  const last = state.turns.at(-1) ?? state.direction;
+  if (direction === last || direction === OPPOSITES[last]) return;
+  if (state.turns.length >= MAX_PENDING_TURNS) return;
+  state.turns.push(direction);
+}
+
+// Avanza una casilla.
+function step(state: State) {
+  state.direction = state.turns.shift() ?? state.direction;
+  const move = STEPS[state.direction];
+  const head = {
+    col: state.snake[0].col + move.col,
+    row: state.snake[0].row + move.row,
+  };
+
+  const eats = state.fruit !== null && sameCell(head, state.fruit);
+  // Si no come, la cola deja libre su casilla en este mismo paso.
+  const body = eats ? state.snake : state.snake.slice(0, -1);
+  const outside =
+    head.col < 0 || head.col >= COLS || head.row < 0 || head.row >= ROWS;
+  if (outside || body.some((cell) => sameCell(cell, head))) {
+    state.screen = "lost";
+    return;
+  }
+
+  state.snake = [head, ...body];
+  if (!eats) return;
+
+  state.eaten += 1;
+  state.score += POINTS_PER_FRUIT;
+  placeFruit(state);
+  if (state.fruit === null) state.screen = "won";
+}
+
+function update(state: State, dt: number) {
+  if (state.screen !== "playing") return;
+  state.stepTime += dt;
+  const interval = 1 / speedFor(levelFor(state.eaten));
+  if (state.stepTime < interval) return;
+  state.stepTime -= interval;
+  step(state);
 }
