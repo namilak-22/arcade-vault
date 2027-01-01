@@ -32,6 +32,14 @@ The skills live in `.agents/skills/`, with symlinks in `.claude/skills/`. Only t
 - `/spec`: writes the spec for any other feature. From [Klerith/fernando-skills](https://github.com/Klerith/fernando-skills), pinned in `skills-lock.json`.
 - `/spec-impl`: implements an approved spec step by step. Same source. `specs/.spec-config.yml` makes it create the `spec-NN-slug` branch automatically and never commit.
 
+## Agents
+
+Project subagents live in `.claude/agents/`.
+
+- `game-planner`: decides which game to add next, before `/nuevo-juego`. Use it when the user asks which game to add, wants ideas or wants to compare candidates. It recommends one game and two alternatives, and writes no specs or code. Show the user its full answer.
+  - It keeps its suggestion history in `.claude/agent-memory/game-planner/`, which is versioned. Only the agent writes there.
+  - When the user accepts or rejects a suggestion, or states a preference, pass it to the agent so it records it.
+
 ## Architecture
 
 ### Games
