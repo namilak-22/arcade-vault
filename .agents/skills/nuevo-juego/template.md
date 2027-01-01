@@ -33,7 +33,7 @@ Lo que va entre `<>` se sustituye. Las líneas que empiezan por `>>` son notas p
 - <Assets en `public/assets/<id>/`.>
 - Migración que <activa o crea> la fila `<id>`.
 - Puntuaciones y rankings con lo que ya existe.
-- Controles en `README.md`.
+- Controles en `README.md` y ficha del juego en `references/juegos.md`.
 
 **Fuera de alcance (para futuros specs):**
 
@@ -90,7 +90,7 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 6. <Solo fila nueva: añadir la portada `.cover-<id>` con `/frontend-design`.>
 7. Escribir la migración, mostrarla, esperar confirmación y aplicarla. Desde aquí se puede jugar.
 8. <Ajustar la plataforma: un paso por cambio.>
-9. Actualizar `README.md`: controles, juegos y migraciones.
+9. Actualizar `README.md` (controles, juegos y migraciones) y `references/juegos.md`.
 
 ## Acceptance criteria
 

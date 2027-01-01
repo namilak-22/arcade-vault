@@ -18,6 +18,8 @@ Hecha con Next.js 16, React 19, Tailwind CSS 4, Supabase y Resend.
 
 ### Juegos
 
+La lista de juegos implementados y pendientes, con su motor y su spec, está en [references/juegos.md](references/juegos.md).
+
 Solo aparecen los juegos marcados como activos en la base de datos. Hoy tienen motor **ROCAS**, **CAÍDA**, **BLOQUE BUSTER** y **SERPENTINA**.
 
 Los cuatro necesitan teclado. BLOQUE BUSTER admite además el ratón. En pantallas táctiles se muestra un aviso. En los cuatro, `P` pausa y reanuda.
@@ -190,8 +192,7 @@ Entre los dos comandos, revisa el spec y cambia su estado a `Aprobado`.
 npm run dev     # dev server at http://localhost:3000
 npm run build   # production build
 npm run start   # serve the production build
-npm run lint    # ESLint over the whole repo
-npx eslint app  # lint the app only, skipping the prototype
+npm run lint    # ESLint over the whole repo, except references/
 ```
 
 ## Usa Spec Driven Design

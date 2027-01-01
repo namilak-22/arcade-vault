@@ -59,7 +59,7 @@ Además:
 
 ## Assets y sonido
 
-- Copia imágenes y sonidos a `public/assets/<id>/`. `references/` no se sirve ni se modifica.
+- Copia imágenes y sonidos a `public/assets/<id>/`. `references/` no se sirve ni se modifica, salvo `references/juegos.md`.
 - `create` es síncrono: el motor carga los assets y `destroy()` debe ser seguro a mitad de la carga.
 - El sonido se detiene en `pause()` y en `destroy()`. Un `play()` rechazado por el navegador no puede romper la partida.
 
@@ -87,13 +87,14 @@ No hacen falta tablas, acciones ni consultas nuevas. Con la clave en `ENGINES` y
 - El detalle muestra el top 10 y `/salon` el top 12, filtrados por `game_id`.
 - `best` y `plays` se calculan en `game_stats`.
 
-## Puntos de la plataforma que suponen ROCAS
+## Puntos que revisar en cada juego
 
-Revísalos en cada juego. Si un spec anterior ya los generalizó, manda el código.
+Si un spec anterior ya los generalizó, manda el código.
 
-| Dónde                                           | Supuesto                                                                                                    |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `INITIAL_RUN` en `components/game-player.tsx`   | `lives: 3`. Sin vidas, o con otra cifra, se ve mal antes del primer `onStats` y en táctil.                  |
-| `components/keyboard-notice.tsx`                | El dibujo muestra flechas y barra espaciadora, y el texto pide teclado. No sirve igual para otro control.   |
-| `README.md`, sección «Juegos»                   | Dice que ROCAS es el único con motor y lista solo sus controles.                                            |
-| `README.md`, sección «Preparar Supabase»        | Lista las migraciones por nombre (añade la nueva) y dice «Catálogo de 8 juegos» (cambia con una fila nueva). |
+| Dónde                                    | Qué revisar                                                                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `lives` en `lib/engines/registry.ts`     | Vidas que muestra la barra antes del primer `onStats` y en táctil. Un juego sin vidas no lo declara.                              |
+| `components/keyboard-notice.tsx`         | El dibujo muestra flechas y barra espaciadora, y el texto pide teclado. No sirve igual para otro control.                         |
+| `references/juegos.md`                   | Lista los juegos implementados y los pendientes. Añade el nuevo o muévelo a «Implementados».                                      |
+| `README.md`, sección «Juegos»            | Nombra los juegos con motor, resume qué controles comparten y detalla los de cada uno. Añade el nuevo.                            |
+| `README.md`, sección «Preparar Supabase» | Lista las migraciones por nombre (añade la nueva) y dice «Catálogo de 8 juegos» (cambia con una fila nueva).                      |
