@@ -56,7 +56,6 @@ const KEY_DIRECTIONS: Partial<Record<string, Direction>> = {
 // ── Dibujo ────────────────────────────────────────────────────────────────────
 const FRUIT_SCALE = 0.2;
 const SNAKE_INSET = 2; // margen de cada tramo dentro de su casilla
-const SNAKE_GLOW = 12;
 const EYE_SIZE = 6;
 const EYE_OFFSET = 8; // del centro de la cabeza, hacia delante y a cada lado
 const HINT = "Flechas o WASD para empezar";
@@ -65,11 +64,67 @@ const HINT_ROW = 9;
 const HINT_ALT_ROW = 5;
 const FRUITS = Object.values(FRUIT_SPRITES);
 
-const BACKGROUND_COLOR = "#0a0a0f";
-const GRID_COLOR = "rgba(0, 255, 136, 0.08)";
-const SNAKE_COLOR = "#00ff88"; // también la pared y el resplandor
-const HEAD_COLOR = "#b6ffda";
-const EYE_COLOR = BACKGROUND_COLOR;
+// ── Skins ─────────────────────────────────────────────────────────────────────
+type Skin = {
+  name: string;
+  background: string; // también el color de los ojos
+  grid: string;
+  wall: string;
+  body: string;
+  head: string;
+  hint: string;
+  glow: number; // resplandor de la serpiente; 0, sin él
+  shine: string | null; // brillo plano en la parte alta de cada tramo
+};
+
+// En el orden del selector.
+const SKINS = {
+  clasico: {
+    name: "Clásico",
+    background: "#000000",
+    grid: "#161616",
+    wall: "#808080",
+    body: "#20b830",
+    head: "#80e040",
+    hint: "#ffffff",
+    glow: 0,
+    shine: null,
+  },
+  neon: {
+    name: "Neon",
+    background: "#0a0a0f",
+    grid: "rgba(0, 255, 136, 0.08)",
+    wall: "#00ff88",
+    body: "#00ff88",
+    head: "#b6ffda",
+    hint: "#b6ffda",
+    glow: 12,
+    shine: null,
+  },
+  retro: {
+    name: "Retro",
+    background: "#1a1a25",
+    grid: "#262633",
+    wall: "#5c6bc0",
+    body: "#81c784",
+    head: "#dce775",
+    hint: "#c5cae9",
+    glow: 0,
+    shine: "rgba(255, 255, 255, 0.18)",
+  },
+} satisfies Record<string, Skin>;
+
+type SkinId = keyof typeof SKINS;
+
+const SKIN_IDS = Object.keys(SKINS) as SkinId[];
+const DEFAULT_SKIN: SkinId = "clasico";
+const SHINE_HEIGHT = 5;
+
+// Para ENGINES: la barra del reproductor cambia de skin con estos datos.
+export const SNAKE_SKINS = SKIN_IDS.map((id) => ({
+  id,
+  name: SKINS[id].name,
+}));
 
 // Tiempo máximo por cuadro (s), para evitar saltos grandes.
 const MAX_FRAME_TIME = 1 / 30;
@@ -196,15 +251,16 @@ function update(state: State, dt: number) {
 export const createSnake: CreateEngine = (canvas, callbacks) => {
   const ctx = canvas.getContext("2d")!;
   const state = createInitialState();
+  let skinId: SkinId = DEFAULT_SKIN;
 
   // ── Dibujo ──────────────────────────────────────────────────────────────────
   // Puntuación, nivel y fin de partida los muestra el reproductor.
-  function drawBoard() {
-    ctx.fillStyle = BACKGROUND_COLOR;
+  function drawBoard(skin: Skin) {
+    ctx.fillStyle = skin.background;
     ctx.fillRect(0, 0, W, H);
 
     // Los medios píxeles dejan las líneas de 1 px nítidas.
-    ctx.strokeStyle = GRID_COLOR;
+    ctx.strokeStyle = skin.grid;
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = CELL; x < W; x += CELL) {
@@ -217,7 +273,7 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
     }
     ctx.stroke();
 
-    ctx.strokeStyle = SNAKE_COLOR;
+    ctx.strokeStyle = skin.wall;
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, W - 2, H - 2);
   }
@@ -235,7 +291,7 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
   }
 
   // Rellena los tramos de una vez, para calcular el resplandor una sola vez.
-  function fillCells(cells: Cell[], color: string) {
+  function fillCells(cells: Cell[], color: string, shine: string | null) {
     const size = CELL - 2 * SNAKE_INSET;
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -243,22 +299,30 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
       ctx.rect(col * CELL + SNAKE_INSET, row * CELL + SNAKE_INSET, size, size);
     }
     ctx.fill();
+    if (!shine) return;
+    ctx.fillStyle = shine;
+    ctx.beginPath();
+    for (const { col, row } of cells) {
+      const x = col * CELL + SNAKE_INSET;
+      ctx.rect(x, row * CELL + SNAKE_INSET, size, SHINE_HEIGHT);
+    }
+    ctx.fill();
   }
 
-  function drawSnake() {
+  function drawSnake(skin: Skin) {
     const [head, ...body] = state.snake;
     ctx.save();
-    ctx.shadowColor = SNAKE_COLOR;
-    ctx.shadowBlur = SNAKE_GLOW;
-    fillCells(body, SNAKE_COLOR);
-    fillCells([head], HEAD_COLOR);
+    ctx.shadowColor = skin.body;
+    ctx.shadowBlur = skin.glow;
+    fillCells(body, skin.body, skin.shine);
+    fillCells([head], skin.head, skin.shine);
     ctx.restore();
 
     // Los ojos van en el lado hacia el que avanza.
     const move = STEPS[state.direction];
     const x = head.col * CELL + CELL / 2 + move.col * EYE_OFFSET;
     const y = head.row * CELL + CELL / 2 + move.row * EYE_OFFSET;
-    ctx.fillStyle = EYE_COLOR;
+    ctx.fillStyle = skin.background;
     for (const side of [-EYE_OFFSET, EYE_OFFSET]) {
       ctx.fillRect(
         x + Math.abs(move.row) * side - EYE_SIZE / 2,
@@ -269,9 +333,9 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
     }
   }
 
-  function drawHint() {
+  function drawHint(skin: Skin) {
     const row = state.fruit?.row === HINT_ROW ? HINT_ALT_ROW : HINT_ROW;
-    ctx.fillStyle = HEAD_COLOR;
+    ctx.fillStyle = skin.hint;
     ctx.font = "16px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -279,10 +343,11 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
   }
 
   function render() {
-    drawBoard();
+    const skin = SKINS[skinId];
+    drawBoard(skin);
     drawFruit();
-    drawSnake();
-    if (state.screen === "waiting") drawHint();
+    drawSnake(skin);
+    if (state.screen === "waiting") drawHint(skin);
   }
 
   // ── Carga de la imagen ──────────────────────────────────────────────────────
@@ -377,6 +442,12 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
     notify();
   }
 
+  function setSkin(id: string) {
+    if (destroyed) return;
+    skinId = Object.hasOwn(SKINS, id) ? (id as SkinId) : DEFAULT_SKIN;
+    render(); // en pausa no hay bucle que redibuje
+  }
+
   function destroy() {
     destroyed = true;
     cancelAnimationFrame(frame);
@@ -389,5 +460,5 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
   window.addEventListener("keydown", onKeyDown);
   restart();
 
-  return { pause, resume, restart, destroy };
+  return { pause, resume, restart, destroy, setSkin };
 };

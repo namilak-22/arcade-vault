@@ -25,6 +25,124 @@ const TRIPLE_SPREAD = 0.2; // separación del abanico (rad)
 // ── Power-up: Bomba Nova ──────────────────────────────────────────────────────
 const NOVA_FX_TIME = 0.8; // duración de la onda expansiva (s)
 
+// ── Skins ─────────────────────────────────────────────────────────────────────
+type Skin = {
+  name: string;
+  background: string; // también separa las rocas macizas y dibuja los iconos
+  ship: string;
+  rock: string;
+  bullet: string;
+  flame: string;
+  debris: string; // partículas de explosión
+  triple: string; // ítem y rótulo de Disparo Triple
+  nova: string; // ítem, rótulo y onda de la Bomba Nova
+  fillAlpha: number; // relleno: 1 macizo, 0 solo contorno
+  outline: number; // grosor del contorno; 0, sin él
+  debrisWidth: number;
+  glow: number; // resplandor; 0, sin él
+  shine: string | null; // brillo plano
+};
+
+// En el orden del selector.
+const SKINS = {
+  clasico: {
+    name: "Clásico",
+    background: "#000000",
+    ship: "#e8e8f0",
+    rock: "#8a6d55",
+    bullet: "#ffe030",
+    flame: "#ff5a1f",
+    debris: "#d9b48f",
+    triple: "#00c8e0",
+    nova: "#ff9800",
+    fillAlpha: 1,
+    outline: 0,
+    debrisWidth: 2,
+    glow: 0,
+    shine: null,
+  },
+  neon: {
+    name: "Neon",
+    background: "#0a0a0f",
+    ship: "#00f0ff",
+    rock: "#ff2bd6",
+    bullet: "#fff200",
+    flame: "#ff6a00",
+    debris: "#ff9ce9",
+    triple: "#39ff14",
+    nova: "#ff9100",
+    fillAlpha: 0.18,
+    outline: 2,
+    debrisWidth: 2,
+    glow: 12,
+    shine: null,
+  },
+  retro: {
+    name: "Retro",
+    background: "#1a1a25",
+    ship: "#81c784",
+    rock: "#7d7398",
+    bullet: "#ffd54f",
+    flame: "#e57373",
+    debris: "#b3a9cc",
+    triple: "#4dd0e1",
+    nova: "#ffb74d",
+    fillAlpha: 1,
+    outline: 0,
+    debrisWidth: 2,
+    glow: 0,
+    shine: "rgba(255, 255, 255, 0.18)",
+  },
+  // El aspecto del original: líneas blancas, sin relleno.
+  vectorial: {
+    name: "Vectorial",
+    background: "#000000",
+    ship: "#ffffff",
+    rock: "#ffffff",
+    bullet: "#ffffff",
+    flame: "rgba(255, 130, 0, 0.85)",
+    debris: "#ffffff",
+    triple: "#00ffff",
+    nova: "#ffaa00",
+    fillAlpha: 0,
+    outline: 1.5,
+    debrisWidth: 1,
+    glow: 0,
+    shine: null,
+  },
+} satisfies Record<string, Skin>;
+
+type SkinId = keyof typeof SKINS;
+
+const SKIN_IDS = Object.keys(SKINS) as SkinId[];
+const DEFAULT_SKIN: SkinId = "clasico";
+
+// Para ENGINES: la barra del reproductor cambia de skin con estos datos.
+export const ASTEROIDS_SKINS = SKIN_IDS.map((id) => ({
+  id,
+  name: SKINS[id].name,
+}));
+
+// Pinta el trazado actual con el relleno y el contorno de la skin. Cambia el
+// estado del contexto: quien llama lo guarda y lo restaura.
+function paint(ctx: CanvasRenderingContext2D, skin: Skin, color: string) {
+  if (skin.fillAlpha > 0) {
+    ctx.globalAlpha = skin.fillAlpha;
+    ctx.fillStyle = color;
+    ctx.shadowBlur = 0; // el resplandor es solo del contorno
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  if (skin.outline > 0) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = skin.outline;
+    ctx.lineJoin = "round";
+    ctx.shadowColor = color;
+    ctx.shadowBlur = skin.glow;
+    ctx.stroke();
+  }
+}
+
 // ── Bullet ────────────────────────────────────────────────────────────────────
 class Bullet {
   x: number;
@@ -49,13 +167,25 @@ class Bullet {
     this.ttl -= dt;
     if (this.ttl <= 0) this.dead = true;
   }
+}
 
-  draw(ctx: CanvasRenderingContext2D) {
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
+// Todas en un trazado, para calcular el resplandor una sola vez.
+function drawBullets(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  bullets: Bullet[],
+) {
+  ctx.save();
+  ctx.fillStyle = skin.bullet;
+  ctx.shadowColor = skin.bullet;
+  ctx.shadowBlur = skin.glow;
+  ctx.beginPath();
+  for (const { x, y, radius } of bullets) {
+    ctx.moveTo(x + radius, y);
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
   }
+  ctx.fill();
+  ctx.restore();
 }
 
 // ── Asteroid ──────────────────────────────────────────────────────────────────
@@ -111,21 +241,51 @@ class Asteroid {
     ];
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  // Añade su polígono al trazado actual. `scale` y `shift` sirven al brillo.
+  trace(ctx: CanvasRenderingContext2D, scale = 1, shift = 0) {
     ctx.save();
-    ctx.translate(this.x, this.y);
+    ctx.translate(this.x + shift, this.y + shift);
     ctx.rotate(this.rot);
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
+    ctx.scale(scale, scale);
     ctx.moveTo(this.verts[0][0], this.verts[0][1]);
     for (let i = 1; i < this.verts.length; i++)
       ctx.lineTo(this.verts[i][0], this.verts[i][1]);
     ctx.closePath();
-    ctx.stroke();
     ctx.restore();
   }
+}
+
+function drawAsteroids(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  asteroids: Asteroid[],
+) {
+  ctx.save();
+  if (skin.fillAlpha === 1) {
+    // Macizas: una a una, con un borde del color del fondo que las separa.
+    ctx.lineWidth = 1.5;
+    ctx.lineJoin = "round";
+    for (const a of asteroids) {
+      ctx.fillStyle = skin.rock;
+      ctx.strokeStyle = skin.background;
+      ctx.beginPath();
+      a.trace(ctx);
+      ctx.fill();
+      ctx.stroke();
+      if (!skin.shine) continue;
+      // Arriba a la izquierda, aunque la roca gire.
+      ctx.fillStyle = skin.shine;
+      ctx.beginPath();
+      a.trace(ctx, 0.5, -a.radius * 0.12);
+      ctx.fill();
+    }
+  } else {
+    // Con contorno: un solo trazado, para calcular el resplandor una sola vez.
+    ctx.beginPath();
+    for (const a of asteroids) a.trace(ctx);
+    paint(ctx, skin, skin.rock);
+  }
+  ctx.restore();
 }
 
 // ── Ship ──────────────────────────────────────────────────────────────────────
@@ -192,7 +352,7 @@ class Ship {
     return spreads.map((s) => new Bullet(ox, oy, this.angle + s));
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, skin: Skin) {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
@@ -201,9 +361,6 @@ class Ship {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
 
     // Silueta clásica: triángulo con muesca trasera
     ctx.beginPath();
@@ -212,7 +369,17 @@ class Ship {
     ctx.lineTo(-7, 0); // muesca trasera
     ctx.lineTo(-12, 9); // ala derecha
     ctx.closePath();
-    ctx.stroke();
+    paint(ctx, skin, skin.ship);
+
+    if (skin.shine) {
+      // Brillo plano en el ala izquierda
+      ctx.beginPath();
+      ctx.moveTo(20, 0);
+      ctx.lineTo(-12, -9);
+      ctx.lineTo(-7, 0);
+      ctx.fillStyle = skin.shine;
+      ctx.fill();
+    }
 
     // Llama del propulsor
     if (this.thrusting && Math.random() > 0.35) {
@@ -220,8 +387,7 @@ class Ship {
       ctx.moveTo(-8, -4);
       ctx.lineTo(-8 - rand(6, 14), 0);
       ctx.lineTo(-8, 4);
-      ctx.strokeStyle = "rgba(255, 130, 0, 0.85)";
-      ctx.stroke();
+      paint(ctx, skin, skin.flame);
     }
 
     ctx.restore();
@@ -256,14 +422,17 @@ class Particle {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
-    const alpha = this.ttl / this.life;
-    ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
-    ctx.lineWidth = 1;
+  // Sin resplandor: cada una se desvanece por su cuenta y son muchas.
+  draw(ctx: CanvasRenderingContext2D, skin: Skin) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, this.ttl / this.life);
+    ctx.strokeStyle = skin.debris;
+    ctx.lineWidth = skin.debrisWidth;
     ctx.beginPath();
     ctx.moveTo(this.x, this.y);
     ctx.lineTo(this.x - this.vx * 0.05, this.y - this.vy * 0.05);
     ctx.stroke();
+    ctx.restore();
   }
 }
 
@@ -289,20 +458,27 @@ class Pickup {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, skin: Skin) {
     // Parpadeo en los últimos 3 segundos
     if (this.ttl < 3 && Math.floor(this.ttl * 8) % 2 === 0) return;
 
     ctx.save();
     ctx.translate(this.x, this.y);
-    const color = this.type === "nova" ? "#fa0" : "#0ff";
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = 1.5;
+    const color = this.type === "nova" ? skin.nova : skin.triple;
     ctx.beginPath();
     ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
-    ctx.stroke();
+    paint(ctx, skin, color);
 
+    if (skin.shine) {
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius - 2, Math.PI, Math.PI * 2);
+      ctx.fillStyle = skin.shine;
+      ctx.fill();
+    }
+
+    // Sobre un disco macizo, el icono va en el color del fondo.
+    ctx.strokeStyle = skin.fillAlpha === 1 ? skin.background : color;
+    ctx.lineWidth = skin.outline || 2;
     ctx.beginPath();
     if (this.type === "nova") {
       // Icono: estrella de ocho puntas
@@ -321,6 +497,8 @@ class Pickup {
     }
     ctx.stroke();
 
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color;
     ctx.font = "12px monospace";
     ctx.textAlign = "center";
     // Junto al borde inferior, el contador va encima para que no se corte
@@ -335,6 +513,7 @@ type GameState = "playing" | "dead" | "gameover";
 
 export const createAsteroids: CreateEngine = (canvas, callbacks) => {
   const ctx = canvas.getContext("2d")!;
+  let skinId: SkinId = DEFAULT_SKIN; // restart() la conserva
 
   // Estado de la partida
   let ship: Ship;
@@ -534,45 +713,53 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
 
   // ── Dibujo ──────────────────────────────────────────────────────────────────
   // Puntuación, vidas, nivel y fin de partida los muestra el reproductor.
-  function drawHUD() {
+  function drawHUD(skin: Skin) {
     ctx.font = "15px monospace";
 
     if (tripleTimer > 0) {
       ctx.textAlign = "center";
-      ctx.fillStyle = "#0ff";
+      ctx.fillStyle = skin.triple;
       ctx.fillText(`DISPARO TRIPLE  ${Math.ceil(tripleTimer)}s`, W / 2, 48);
     }
 
     if (hasNova && state !== "gameover") {
       ctx.textAlign = "left";
-      ctx.fillStyle = "#fa0";
+      ctx.fillStyle = skin.nova;
       ctx.fillText("NOVA [B]", 14, 48);
     }
   }
 
-  function drawNova(fx: { x: number; y: number; t: number }) {
+  function drawNova(skin: Skin, fx: { x: number; y: number; t: number }) {
     const p = 1 - fx.t / NOVA_FX_TIME; // progreso 0 → 1
-    ctx.fillStyle = `rgba(255,170,0,${(0.35 * (1 - p)).toFixed(2)})`;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 0.35 * (1 - p));
+    ctx.fillStyle = skin.nova;
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = `rgba(255,170,0,${(1 - p).toFixed(2)})`;
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.strokeStyle = skin.nova;
     ctx.lineWidth = 4;
+    ctx.shadowColor = skin.nova;
+    ctx.shadowBlur = skin.glow;
     ctx.beginPath();
     ctx.arc(fx.x, fx.y, p * Math.hypot(W, H), 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
   }
 
   function draw() {
-    ctx.fillStyle = "#000";
+    const skin = SKINS[skinId];
+    ctx.fillStyle = skin.background;
     ctx.fillRect(0, 0, W, H);
 
-    particles.forEach((p) => p.draw(ctx));
-    asteroids.forEach((a) => a.draw(ctx));
-    if (state !== "gameover") pickups.forEach((p) => p.draw(ctx));
-    bullets.forEach((b) => b.draw(ctx));
-    ship.draw(ctx);
-    if (novaFx) drawNova(novaFx);
+    drawAsteroids(ctx, skin, asteroids);
+    // Encima de las rocas: las macizas taparían la explosión.
+    particles.forEach((p) => p.draw(ctx, skin));
+    if (state !== "gameover") pickups.forEach((p) => p.draw(ctx, skin));
+    drawBullets(ctx, skin, bullets);
+    ship.draw(ctx, skin);
+    if (novaFx) drawNova(skin, novaFx);
 
-    drawHUD();
+    drawHUD(skin);
   }
 
   // ── Teclado ─────────────────────────────────────────────────────────────────
@@ -660,6 +847,12 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
     notify();
   }
 
+  function setSkin(id: string) {
+    if (destroyed) return;
+    skinId = Object.hasOwn(SKINS, id) ? (id as SkinId) : DEFAULT_SKIN;
+    draw(); // en pausa no hay bucle que redibuje
+  }
+
   function destroy() {
     destroyed = true;
     cancelAnimationFrame(frame);
@@ -671,5 +864,5 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
   window.addEventListener("keyup", onKeyUp);
   restart();
 
-  return { pause, resume, restart, destroy };
+  return { pause, resume, restart, destroy, setSkin };
 };

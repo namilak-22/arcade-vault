@@ -35,6 +35,15 @@ Un juego se integra con tres piezas: un motor en `lib/engines/`, su clave en `EN
 - El tamaño se declara en `ENGINES`. La pantalla del CRT es 4:3; otra proporción se centra sin deformarse (`object-fit: contain` en `.game-canvas`).
 - Con ratón o puntero, convierte las coordenadas teniendo en cuenta la escala y las franjas de `object-fit: contain`.
 
+## Skins
+
+Todo juego ofrece al menos tres skins en este orden: **Clásico** (`clasico`, por defecto), **Neon** (`neon`) y **Retro** (`retro`). Puede tener más. Un spec puede incluirlas, o el agente `skin-designer` las añade después de implementar el juego.
+
+- El motor declara sus skins, exporta `<JUEGO>_SKINS` para `ENGINES` (`skins` y `defaultSkin: "clasico"`) y devuelve `setSkin`. `tetris.ts` es la referencia del patrón.
+- El botón `SKIN` y la preferencia guardada ya los pone la plataforma. El motor no usa `localStorage`.
+- La skin elegida vive dentro de `createX`, se conserva en `restart()` y `setSkin` redibuja también en pausa.
+- Una skin solo cambia lo visual, nunca reglas, tamaños ni puntuación.
+
 ## Al portar
 
 Quita lo que ya hace la plataforma:

@@ -69,7 +69,7 @@ const PIECES: readonly (readonly (readonly number[])[])[] = [
     [7, 7, 7],
     [0, 0, 0],
   ], // L
- /*  [
+  /*  [
     [8, 8, 8],
     [8, 0, 8],
     [8, 8, 8],
@@ -100,6 +100,12 @@ type DrawBlockBody = (
   size: number,
   color: string,
 ) => void;
+
+// Las formas de Neon con el color sólido, sin resplandor.
+const drawClassicBlock: DrawBlockBody = (ctx, px, py, size, color) => {
+  ctx.fillStyle = color;
+  ctx.fillRect(px + 3, py + 3, size - 6, size - 6);
+};
 
 const drawRetroBlock: DrawBlockBody = (ctx, px, py, size, color) => {
   ctx.fillStyle = color;
@@ -189,31 +195,31 @@ type Skin = {
 
 // En el orden del selector.
 const SKINS = {
-  retro: {
-    name: "Retro",
+  clasico: {
+    name: "Clásico",
     colors: [
       "",
-      "#4dd0e1",
-      "#ffd54f",
-      "#ba68c8",
-      "#81c784",
-      "#e57373",
-      "#90caf9",
-      "#ffb74d",
-      "#9e9e9e",
-      "#5c6bc0",
-      "#5c6bc0",
-      "#5c6bc0",
-      "#5c6bc0",
-      "#5c6bc0",
-      "#f06292",
+      "#00d0e0",
+      "#f0d000",
+      "#a020d0",
+      "#20b830",
+      "#e02020",
+      "#2050e0",
+      "#f08000",
+      "#707070",
+      "#707070",
+      "#707070",
+      "#707070",
+      "#707070",
+      "#707070",
+      "#e0208a",
     ],
-    background: "#1a1a25",
-    grid: "#22222e",
-    ghostAlpha: 0.2,
+    background: "#000000",
+    grid: "#14142a",
+    ghostAlpha: 0.35,
     star: "#fff",
-    freeze: "#29b6f6",
-    draw: drawRetroBlock,
+    freeze: "#00d0e0",
+    draw: drawClassicBlock,
   },
   neon: {
     name: "Neon",
@@ -240,6 +246,32 @@ const SKINS = {
     star: "#fff",
     freeze: "#00f0ff",
     draw: drawNeonBlock,
+  },
+  retro: {
+    name: "Retro",
+    colors: [
+      "",
+      "#4dd0e1",
+      "#ffd54f",
+      "#ba68c8",
+      "#81c784",
+      "#e57373",
+      "#90caf9",
+      "#ffb74d",
+      "#9e9e9e",
+      "#5c6bc0",
+      "#5c6bc0",
+      "#5c6bc0",
+      "#5c6bc0",
+      "#5c6bc0",
+      "#f06292",
+    ],
+    background: "#1a1a25",
+    grid: "#22222e",
+    ghostAlpha: 0.2,
+    star: "#fff",
+    freeze: "#29b6f6",
+    draw: drawRetroBlock,
   },
   pastel: {
     name: "Pastel",
@@ -298,10 +330,13 @@ const SKINS = {
 type SkinId = keyof typeof SKINS;
 
 const SKIN_IDS = Object.keys(SKINS) as SkinId[];
-const DEFAULT_SKIN: SkinId = "neon";
+const DEFAULT_SKIN: SkinId = "clasico";
 
 // Para ENGINES: la barra del reproductor cambia de skin con estos datos.
-export const TETRIS_SKINS = SKIN_IDS.map((id) => ({ id, name: SKINS[id].name }));
+export const TETRIS_SKINS = SKIN_IDS.map((id) => ({
+  id,
+  name: SKINS[id].name,
+}));
 
 // ── Estado ────────────────────────────────────────────────────────────────────
 type Board = number[][]; // 0 = celda vacía
@@ -617,14 +652,7 @@ function drawText(
   ctx.fillText(text, x, y);
 }
 
-function drawBoard(
-  ctx: CanvasRenderingContext2D,
-  skin: Skin,
-  state: GameState,
-) {
-  ctx.fillStyle = skin.background;
-  ctx.fillRect(BOARD_X, 0, BOARD_W, H);
-
+function drawGrid(ctx: CanvasRenderingContext2D, skin: Skin) {
   ctx.strokeStyle = skin.grid;
   ctx.lineWidth = 0.5;
   ctx.beginPath();
@@ -637,7 +665,17 @@ function drawBoard(
     ctx.lineTo(BOARD_X + BOARD_W, r * BLOCK);
   }
   ctx.stroke();
+}
 
+function drawBoard(
+  ctx: CanvasRenderingContext2D,
+  skin: Skin,
+  state: GameState,
+) {
+  ctx.fillStyle = skin.background;
+  ctx.fillRect(BOARD_X, 0, BOARD_W, H);
+
+  drawGrid(ctx, skin);
   drawShape(ctx, skin, state.board, BOARD_X, 0);
 
   // En el selector todavía no hay pieza en juego.
@@ -698,11 +736,7 @@ function drawSelector(
   drawText(ctx, "ESPACIO empezar", 425);
 }
 
-function draw(
-  ctx: CanvasRenderingContext2D,
-  state: GameState,
-  skinId: SkinId,
-) {
+function draw(ctx: CanvasRenderingContext2D, state: GameState, skinId: SkinId) {
   const skin = SKINS[skinId];
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, W, H);

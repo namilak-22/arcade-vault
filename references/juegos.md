@@ -19,10 +19,10 @@ Todos usan un canvas de 800 × 600 y necesitan teclado.
 
 ### Particularidades
 
-- **ROCAS:** 3 vidas. Incluye la Bomba Nova.
-- **CAÍDA:** sin vidas. Se elige el nivel inicial, del 1 al 10. Tiene power-ups y skins (Retro, Neon, Pastel y Pixel art; por defecto, Neon).
-- **BLOQUE BUSTER:** empieza con 3 vidas, con un máximo de 5. Tiene 5 niveles, admite ratón y usa sonido. Los sprites se definen en `arkanoid-sprites.ts` y los assets están en `public/assets/bloque-buster/`.
-- **SERPENTINA:** sin vidas. La velocidad sube cada 5 frutas, hasta el nivel 10. Los sprites se definen en `snake-sprites.ts` y los assets están en `public/assets/serpentina/`.
+- **ROCAS:** 3 vidas. Incluye la Bomba Nova. Tiene skins (Clásico, Neon, Retro y Vectorial; por defecto, Clásico). Vectorial es el aspecto de líneas blancas del original.
+- **CAÍDA:** sin vidas. Se elige el nivel inicial, del 1 al 10. Tiene power-ups y skins (Clásico, Neon, Retro, Pastel y Pixel art; por defecto, Clásico).
+- **BLOQUE BUSTER:** empieza con 3 vidas, con un máximo de 5. Tiene 5 niveles, admite ratón y usa sonido. Tiene skins (Clásico, Neon, Retro y Pixel art; por defecto, Clásico). Pixel art usa los sprites definidos en `arkanoid-sprites.ts`; las otras tres se dibujan con formas. Los assets están en `public/assets/bloque-buster/`.
+- **SERPENTINA:** sin vidas. La velocidad sube cada 5 frutas, hasta el nivel 10. Tiene skins (Clásico, Neon y Retro; por defecto, Clásico). Los sprites se definen en `snake-sprites.ts` y los assets están en `public/assets/serpentina/`.
 
 ## Pendientes
 
