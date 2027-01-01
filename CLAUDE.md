@@ -41,6 +41,7 @@ Project subagents live in `.claude/agents/`.
   - When the user accepts or rejects a suggestion, or states a preference, pass it to the agent so it records it.
 - `game-jam`: given a theme, designs one game and writes at least two alternative specs in `specs/game-jam/<game-id>/`, all in `Borrador`, without asking questions. Show the user its full answer.
   - The user approves one variant, which stays in that folder. Run it with its path, `/spec-impl game-jam/<game-id>/<file>`: the number alone would match a spec in `specs/`.
+- `skin-designer`: every game must offer the `clasico` (default), `neon` and `retro` skins. Use it to check which games do, or to add skins to an implemented game, including a newly added one. Without a game it only audits; with one it implements it. Run one game at a time, since they share `registry.ts`. Show the user its full answer.
 
 ## Architecture
 
@@ -82,9 +83,10 @@ The list of implemented and pending games, with their engine and spec, is in `re
 
 ## References (`references/`)
 
-Reference material, not app code. Do not import from it. Only `juegos.md` and `sugerencia_juegos.md` are meant to be edited; the rest is source material and stays as it is.
+Reference material, not app code. Do not import from it. Only `juegos.md`, `juegos_con_tema.md` and `sugerencia_juegos.md` are meant to be edited; the rest is source material and stays as it is.
 
 - `juegos.md`: list of implemented and pending games. Keep it up to date.
+- `juegos_con_tema.md`: games with the skin selector. Add a game only after the user has tested its skins and confirmed they work.
 - `sugerencia_juegos.md`: games proposed by `game-planner`, where the user marks each one (`pendiente`, `me gusta`, `rechazado`, `implementado`). The `Estado`, `Mis notas` and `Mis gustos` content belongs to the user. Set a game to `implementado` there when you implement it.
 - `templates/`: the original static prototype, useful for design and screen flow. Its mocked auth, scoring and storage are not requirements.
 - `started-games/`: original games to port. Ignored by git, so it may be missing in a fresh clone.

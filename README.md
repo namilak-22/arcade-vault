@@ -33,6 +33,8 @@ Los cuatro necesitan teclado. BLOQUE BUSTER admite además el ratón. En pantall
 | `Espacio` | Disparar              |
 | `B`       | Detonar la Bomba Nova |
 
+El botón `SKIN` de la barra del reproductor cambia entre Clásico (por defecto), Neon, Retro y Vectorial, también durante la partida y en pausa. La elección se guarda en el navegador.
+
 #### CAÍDA
 
 Un juego de piezas que caen, con power-ups (Bomba, Rayo, Tinte, Gravedad y Congelar) y comodín. Antes de cada partida se elige el nivel inicial, del 1 al 10. Los puntos se multiplican por el nivel.
@@ -45,7 +47,7 @@ Un juego de piezas que caen, con power-ups (Bomba, Rayo, Tinte, Gravedad y Conge
 | `Espacio` | Empezar          | Caída instantánea        |
 | `Enter`   | Empezar          |                          |
 
-El botón `SKIN` de la barra del reproductor cambia entre Retro, Neon, Pastel y Pixel art, también durante la partida. La elección se guarda en el navegador.
+El botón `SKIN` de la barra del reproductor cambia entre Clásico (por defecto), Neon, Retro, Pastel y Pixel art, también durante la partida. La elección se guarda en el navegador.
 
 #### BLOQUE BUSTER
 
@@ -57,7 +59,9 @@ Rebota la pelota para romper los muros de 5 niveles. Los bloques grises aguantan
 | Mover el ratón   | La paleta sigue al cursor            |
 | `Espacio`, clic  | Sacar y continuar al siguiente nivel |
 
-Sprites de Petraheim.
+El botón `SKIN` de la barra del reproductor cambia entre Clásico (por defecto), Neon, Retro y Pixel art, también durante la partida y en pausa. La elección se guarda en el navegador.
+
+Sprites de Petraheim, en la skin Pixel art.
 
 #### SERPENTINA
 
@@ -69,6 +73,8 @@ Come frutas para crecer sin chocar con las paredes ni contigo. Cada fruta vale 1
 | `↓` o `S` | Ir hacia abajo    |
 | `←` o `A` | Ir a la izquierda |
 | `→` o `D` | Ir a la derecha   |
+
+El botón `SKIN` de la barra del reproductor cambia entre Clásico (por defecto), Neon y Retro, también durante la partida y en pausa. La elección se guarda en el navegador.
 
 Sprites de frutas: Google Snake, vía The Spriters Resource.
 
@@ -266,6 +272,24 @@ Los specs quedan en `specs/game-jam/<id>/`, en estado `Borrador`, y cada uno es 
 3. Ejecuta `/spec-impl game-jam/<id>/<archivo sin .md>`.
 
 Usa siempre la ruta: con solo el número, `/spec-impl` encontraría un spec de `specs/`.
+
+## Agente skin-designer
+
+Subagente de Claude Code que revisa que cada juego tenga las skins **Clásico** (por defecto), **Neon** y **Retro**, elegibles con el botón `SKIN` de la barra, y añade las que falten. Está en `.claude/agents/skin-designer.md`.
+
+Para revisar todos los juegos sin cambiar nada:
+
+```text
+Usa el subagente skin-designer: revisa las skins
+```
+
+Para adaptar un juego:
+
+```text
+Usa el subagente skin-designer: rocas
+```
+
+Adapta un juego por ejecución. No puede ver el resultado, así que al terminar prueba las skins en el navegador.
 
 ## Skills usadas
 

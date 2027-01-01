@@ -133,10 +133,6 @@ const MAX_LIVES = 5;
 // Color con el que se tiñe el desmoronamiento de los grises.
 const GRAY_TINT = "#8a88a0";
 
-// ── Colores ───────────────────────────────────────────────────────────────────
-const FIELD_COLOR = "#10102a";
-const BAND_COLOR = "#1c1c3c";
-
 // Tiempo máximo por cuadro (s), para evitar saltos grandes.
 const MAX_FRAME_TIME = 1 / 30;
 
@@ -181,6 +177,335 @@ function createBlocks(layout: string[]): Block[] {
       };
     }),
   );
+}
+
+// ── Skins ─────────────────────────────────────────────────────────────────────
+const PADDLE_CAP = 14; // ancho de cada remate de la paleta dibujada
+const SHARD_COLUMNS = 4;
+const SHARD_ROWS = 2;
+const SHARD_SPREAD = 0.6; // cuánto se separan los trozos de un bloque roto
+
+// Añade al trazado actual las formas de un grupo, metidas `inset` píxeles.
+type Trace = (inset: number) => void;
+
+// Pinta de una vez un grupo de formas del mismo color.
+type Paint = (
+  ctx: CanvasRenderingContext2D,
+  color: string,
+  trace: Trace,
+  shine?: () => void, // trazado del brillo de Retro
+) => void;
+
+const paintClassic: Paint = (ctx, color, trace) => {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  trace(2);
+  ctx.fill();
+};
+
+const paintNeon: Paint = (ctx, color, trace) => {
+  ctx.save();
+  ctx.beginPath();
+  trace(3);
+  // interior tenue
+  ctx.globalAlpha *= 0.25;
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+  // contorno luminoso
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 12;
+  ctx.stroke();
+  ctx.restore();
+};
+
+const paintRetro: Paint = (ctx, color, trace, shine) => {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  trace(1);
+  ctx.fill();
+  if (!shine) return;
+  ctx.fillStyle = "rgba(255,255,255,0.14)";
+  ctx.beginPath();
+  shine();
+  ctx.fill();
+};
+
+// Lo que usa una skin dibujada con formas, sin la hoja de sprites.
+type Art = {
+  paint: Paint;
+  colors: Record<BlockColor, string>;
+  damaged: string; // el gris que ya recibió un golpe
+  detail: string; // refuerzo y grieta de los grises
+  edge: string; // borde inferior de la franja: el techo
+  edgeGlow: number;
+  paddle: string;
+  cap: string;
+  ball: string;
+};
+
+type Skin = {
+  name: string;
+  background: string;
+  band: string;
+  art: Art | null; // null: se dibuja con la hoja de sprites
+};
+
+// En el orden del selector.
+const SKINS = {
+  clasico: {
+    name: "Clásico",
+    background: "#000000",
+    band: "#1c1c1c",
+    art: {
+      paint: paintClassic,
+      colors: {
+        red: "#e02020",
+        yellow: "#f0d000",
+        green: "#20b830",
+        cyan: "#0098e8",
+        magenta: "#9028e0",
+        hotpink: "#f07000",
+        gray: "#a0a0a0",
+      },
+      damaged: "#606060",
+      detail: "#000000",
+      edge: "#707070",
+      edgeGlow: 0,
+      paddle: "#e8e8e8",
+      cap: "#e02020",
+      ball: "#ffffff",
+    },
+  },
+  neon: {
+    name: "Neon",
+    background: "#03030a",
+    band: "#0b0b1a",
+    art: {
+      paint: paintNeon,
+      colors: {
+        red: "#ff1744",
+        yellow: "#fff200",
+        green: "#39ff14",
+        cyan: "#00e5ff",
+        magenta: "#c23bff",
+        hotpink: "#ff9100",
+        gray: "#e0e0ff",
+      },
+      damaged: "#8c8cc0",
+      detail: "#e0e0ff",
+      edge: "#00f0ff",
+      edgeGlow: 12,
+      paddle: "#00f0ff",
+      cap: "#ff2bd6",
+      ball: "#ffffff",
+    },
+  },
+  retro: {
+    name: "Retro",
+    background: "#1a1a25",
+    band: "#262636",
+    art: {
+      paint: paintRetro,
+      colors: {
+        red: "#b5655d",
+        yellow: "#c9ad68",
+        green: "#7f9c70",
+        cyan: "#6797ab",
+        magenta: "#8b74a6",
+        hotpink: "#c28258",
+        gray: "#94929c",
+      },
+      damaged: "#62616d",
+      detail: "#2a2a36",
+      edge: "#4c4c68",
+      edgeGlow: 0,
+      paddle: "#c8c0ac",
+      cap: "#a4584f",
+      ball: "#e6dfca",
+    },
+  },
+  pixel: {
+    name: "Pixel art",
+    background: "#10102a",
+    band: "#1c1c3c",
+    art: null,
+  },
+} satisfies Record<string, Skin>;
+
+type SkinId = keyof typeof SKINS;
+
+const SKIN_IDS = Object.keys(SKINS) as SkinId[];
+const DEFAULT_SKIN: SkinId = "clasico";
+
+// Para ENGINES: la barra del reproductor cambia de skin con estos datos.
+export const ARKANOID_SKINS = SKIN_IDS.map((id) => ({
+  id,
+  name: SKINS[id].name,
+}));
+
+// ── Dibujo con formas ─────────────────────────────────────────────────────────
+function traceRects(
+  ctx: CanvasRenderingContext2D,
+  rects: Rect[],
+  inset: number,
+) {
+  for (const { x, y, w, h } of rects) {
+    ctx.rect(x + inset, y + inset, w - 2 * inset, h - 2 * inset);
+  }
+}
+
+// Refuerzo de los grises enteros y grieta de los golpeados.
+function drawGrayDetails(
+  ctx: CanvasRenderingContext2D,
+  color: string,
+  blocks: Block[],
+) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const { x, y, w, h, hits } of blocks) {
+    if (hits === GRAY_HITS) {
+      ctx.rect(x + 8, y + 8, w - 16, h - 16);
+      continue;
+    }
+    ctx.moveTo(x + w * 0.34, y + 3);
+    ctx.lineTo(x + w * 0.5, y + h * 0.4);
+    ctx.lineTo(x + w * 0.42, y + h * 0.6);
+    ctx.lineTo(x + w * 0.6, y + h - 3);
+    ctx.moveTo(x + w * 0.5, y + h * 0.4);
+    ctx.lineTo(x + w * 0.72, y + h * 0.55);
+  }
+  ctx.stroke();
+}
+
+function drawBlockShapes(
+  ctx: CanvasRenderingContext2D,
+  art: Art,
+  blocks: Block[],
+) {
+  const groups = new Map<string, Block[]>();
+  for (const block of blocks) {
+    if (!block.alive) continue;
+    const damaged = block.color === "gray" && block.hits < GRAY_HITS;
+    const color = damaged ? art.damaged : art.colors[block.color];
+    const group = groups.get(color);
+    if (group) group.push(block);
+    else groups.set(color, [block]);
+  }
+
+  for (const [color, group] of groups) {
+    art.paint(
+      ctx,
+      color,
+      (inset) => traceRects(ctx, group, inset),
+      () => {
+        for (const { x, y, w } of group) ctx.rect(x + 1, y + 1, w - 2, 5);
+      },
+    );
+  }
+
+  drawGrayDetails(
+    ctx,
+    art.detail,
+    blocks.filter((block) => block.alive && block.color === "gray"),
+  );
+}
+
+// El bloque roto se parte en trozos que se separan, encogen y se apagan.
+function shardsOf({ x, y, w, h, elapsed }: Explosion): Rect[] {
+  const progress = elapsed / EXPLOSION_DURATION;
+  const cellW = w / SHARD_COLUMNS;
+  const cellH = h / SHARD_ROWS;
+  const shardW = (cellW - 2) * (1 - progress);
+  const shardH = (cellH - 2) * (1 - progress);
+  return Array.from({ length: SHARD_COLUMNS * SHARD_ROWS }, (_, i) => {
+    // Del centro del bloque al centro del trozo.
+    const dx = ((i % SHARD_COLUMNS) + 0.5) * cellW - w / 2;
+    const dy = (Math.floor(i / SHARD_COLUMNS) + 0.5) * cellH - h / 2;
+    const spread = 1 + progress * SHARD_SPREAD;
+    return {
+      x: x + w / 2 + dx * spread - shardW / 2,
+      y: y + h / 2 + dy * spread - shardH / 2,
+      w: shardW,
+      h: shardH,
+    };
+  });
+}
+
+function drawShards(
+  ctx: CanvasRenderingContext2D,
+  art: Art,
+  explosions: Explosion[],
+) {
+  for (const explosion of explosions) {
+    const shards = shardsOf(explosion);
+    ctx.save();
+    ctx.globalAlpha = 1 - explosion.elapsed / EXPLOSION_DURATION;
+    art.paint(ctx, art.colors[explosion.color], () =>
+      traceRects(ctx, shards, 0),
+    );
+    ctx.restore();
+  }
+}
+
+// Remate, cuerpo y remate, dentro del rectángulo de la paleta.
+function drawPaddleShape(
+  ctx: CanvasRenderingContext2D,
+  art: Art,
+  { x, y, w, h }: Rect,
+) {
+  const caps = [
+    { x, y, w: PADDLE_CAP, h },
+    { x: x + w - PADDLE_CAP, y, w: PADDLE_CAP, h },
+  ];
+  const body = { x: x + PADDLE_CAP, y, w: w - 2 * PADDLE_CAP, h };
+  // Margen de 1 px como mucho: la pelota rebota en el borde que se ve.
+  const paintRects = (color: string, rects: Rect[]) =>
+    art.paint(
+      ctx,
+      color,
+      () => traceRects(ctx, rects, 1),
+      () => {
+        for (const rect of rects)
+          ctx.rect(rect.x + 1, rect.y + 1, rect.w - 2, 3);
+      },
+    );
+  paintRects(art.paddle, [body]);
+  paintRects(art.cap, caps);
+}
+
+function drawBallShape(
+  ctx: CanvasRenderingContext2D,
+  art: Art,
+  { x, y, size }: State["ball"],
+) {
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  art.paint(
+    ctx,
+    art.ball,
+    () => ctx.arc(cx, cy, size / 2 - 1, 0, 2 * Math.PI),
+    () => ctx.arc(cx - 2, cy - 2, 2, 0, 2 * Math.PI),
+  );
+}
+
+function drawBackground(ctx: CanvasRenderingContext2D, skin: Skin) {
+  ctx.fillStyle = skin.background;
+  ctx.fillRect(0, 0, W, H);
+  // Franja vacía que hace de pared superior.
+  ctx.fillStyle = skin.band;
+  ctx.fillRect(0, 0, W, HUD_HEIGHT);
+  if (!skin.art) return;
+  ctx.save();
+  ctx.fillStyle = skin.art.edge;
+  ctx.shadowColor = skin.art.edge;
+  ctx.shadowBlur = skin.art.edgeGlow;
+  ctx.fillRect(0, HUD_HEIGHT - 2, W, 2);
+  ctx.restore();
 }
 
 export const createArkanoid: CreateEngine = (canvas, callbacks) => {
@@ -488,15 +813,7 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
     return tinted;
   }
 
-  function drawBackground() {
-    ctx.fillStyle = FIELD_COLOR;
-    ctx.fillRect(0, 0, W, H);
-    // Franja vacía que hace de pared superior.
-    ctx.fillStyle = BAND_COLOR;
-    ctx.fillRect(0, 0, W, HUD_HEIGHT);
-  }
-
-  function drawBlocks() {
+  function drawBlockSprites() {
     for (const block of state.blocks) {
       if (!block.alive) continue;
       const damaged = block.color === "gray" && block.hits < GRAY_HITS;
@@ -505,7 +822,7 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
     }
   }
 
-  function drawExplosions() {
+  function drawExplosionSprites() {
     for (const explosion of state.explosions) {
       const { color, elapsed } = explosion;
       const frames = EXPLOSION_FRAMES[color];
@@ -520,7 +837,7 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
     }
   }
 
-  function drawBall() {
+  function drawBallSprite() {
     const { x, y, size } = state.ball;
     drawFrame(ctx, BALL_SPRITE, { x, y, w: size, h: size });
   }
@@ -546,13 +863,21 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
   }
 
   function render() {
-    drawBackground();
+    const skin = SKINS[skinId];
+    drawBackground(ctx, skin);
     if (!loaded) return;
 
-    drawBlocks();
-    drawExplosions();
-    drawFrame(ctx, PADDLE_SPRITE, state.paddle);
-    drawBall();
+    if (skin.art) {
+      drawBlockShapes(ctx, skin.art, state.blocks);
+      drawShards(ctx, skin.art, state.explosions);
+      drawPaddleShape(ctx, skin.art, state.paddle);
+      drawBallShape(ctx, skin.art, state.ball);
+    } else {
+      drawBlockSprites();
+      drawExplosionSprites();
+      drawFrame(ctx, PADDLE_SPRITE, state.paddle);
+      drawBallSprite();
+    }
 
     // Entre el muro más bajo y la paleta.
     if (state.screen === "serve") {
@@ -562,6 +887,7 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
   }
 
   // ── Carga de la imagen ──────────────────────────────────────────────────────
+  let skinId: SkinId = DEFAULT_SKIN;
   const sheet = new Image();
   let grayExplosionSheet: HTMLCanvasElement | null = null;
   let loaded = false;
@@ -686,6 +1012,12 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
     notify();
   }
 
+  function setSkin(id: string) {
+    if (destroyed) return;
+    skinId = Object.hasOwn(SKINS, id) ? (id as SkinId) : DEFAULT_SKIN;
+    render(); // en pausa no hay bucle que redibuje
+  }
+
   function destroy() {
     destroyed = true;
     cancelAnimationFrame(frame);
@@ -707,5 +1039,5 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
   canvas.addEventListener("mousedown", onMouseDown);
   restart();
 
-  return { pause, resume, restart, destroy };
+  return { pause, resume, restart, destroy, setSkin };
 };
