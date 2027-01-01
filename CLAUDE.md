@@ -24,7 +24,7 @@ A `PostToolUse` hook (`.claude/hooks/format-lint.mjs`) runs ESLint `--fix` and P
 
 ## Workflow
 
-The project uses Spec Driven Design. Specs live in `specs/NN-slug.md`, and their states are `Borrador`, `En revisión`, `Aprobado`, `Implementado` and `Obsoleto`. Only the user marks a spec as `Aprobado`. When a spec and the code disagree, the code wins.
+The project uses Spec Driven Design. Specs live in `specs/NN-slug.md` (drafts from the `game-jam` agent, in `specs/game-jam/<game-id>/`), and their states are `Borrador`, `En revisión`, `Aprobado`, `Implementado` and `Obsoleto`. Only the user marks a spec as `Aprobado`. When a spec and the code disagree, the code wins.
 
 The skills live in `.agents/skills/`, with symlinks in `.claude/skills/`. Only the user can start them:
 
@@ -39,6 +39,8 @@ Project subagents live in `.claude/agents/`.
 - `game-planner`: decides which game to add next, before `/nuevo-juego`. Use it when the user asks which game to add, wants ideas or wants to compare candidates. It recommends one game and two alternatives, and writes no specs or code. Show the user its full answer.
   - It keeps its suggestion history in `.claude/agent-memory/game-planner/`, which is versioned. Only the agent writes there.
   - When the user accepts or rejects a suggestion, or states a preference, pass it to the agent so it records it.
+- `game-jam`: given a theme, designs one game and writes at least two alternative specs in `specs/game-jam/<game-id>/`, all in `Borrador`, without asking questions. Show the user its full answer.
+  - The user approves one variant, which stays in that folder. Run it with its path, `/spec-impl game-jam/<game-id>/<file>`: the number alone would match a spec in `specs/`.
 
 ## Architecture
 

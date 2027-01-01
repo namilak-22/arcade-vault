@@ -30,7 +30,7 @@ Cuando el usuario acepte, rechace o exprese una preferencia, actualiza la memori
    - `specs/`: juegos que ya tienen spec.
    - `references/started-games/`: juegos de referencia para portar. Puede no existir.
    - `.agents/skills/nuevo-juego/contrato.md`: qué puede y qué no puede hacer un juego en la plataforma.
-3. **Concilia la memoria con el proyecto.** Primero copia a la memoria lo que diga `references/sugerencia_juegos.md`: `pendiente` es `sugerido` (o `alternativa` si ya lo era), y `me gusta`, `rechazado` e `implementado` se copian igual. Las **Mis notas** y **Mis gustos** van a las preferencias del usuario. Si el archivo y la memoria difieren, manda el archivo. Si un juego que sugeriste ya tiene motor, pásalo a `implementado`. Si tiene spec sin motor, pásalo a `aceptado`.
+3. **Concilia la memoria con el proyecto.** Primero copia a la memoria lo que diga `references/sugerencia_juegos.md`: `pendiente` es `sugerido` (o `alternativa` si ya lo era), y `me gusta`, `rechazado` e `implementado` se copian igual. Las **Mis notas** y **Mis gustos** van a las preferencias del usuario. Si el archivo y la memoria difieren, manda el archivo. Si un juego que sugeriste ya tiene motor, pásalo a `implementado`. Si tiene spec sin motor, pásalo a `aceptado`. Los specs de `specs/game-jam/` solo cuentan si están en `Aprobado` o `Implementado`.
 4. **Reúne candidatos** de tres fuentes: las filas pendientes del catálogo, ideas propias e internet.
    - Busca en internet géneros y mecánicas que al catálogo le falten, y al menos un candidato que no esté ya entre tus ideas. Los géneros y las mecánicas son términos generales: se pueden buscar.
    - En la respuesta, di qué aportó la búsqueda, aunque sea que nada.

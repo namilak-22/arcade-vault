@@ -251,6 +251,22 @@ El agente no escribe specs ni código. Con el juego aceptado:
 2. Revisa el spec y cambia su estado a `Aprobado`.
 3. `/spec-impl NN-juego-<id>`
 
+## Agente game-jam
+
+Subagente de Claude Code que, a partir de un tema, diseña un juego y escribe al menos dos specs alternativos para que los revises. Decide solo, sin preguntar. Está en `.claude/agents/game-jam.md`.
+
+```text
+Usa el subagente game-jam: fondo del mar
+```
+
+Los specs quedan en `specs/game-jam/<id>/`, en estado `Borrador`, y cada uno es una variante completa del mismo juego. Después:
+
+1. Revísalos y elige uno.
+2. Cambia su estado a `Aprobado` y el de los demás a `Obsoleto`.
+3. Ejecuta `/spec-impl game-jam/<id>/<archivo sin .md>`.
+
+Usa siempre la ruta: con solo el número, `/spec-impl` encontraría un spec de `specs/`.
+
 ## Skills usadas
 
 ```bash
