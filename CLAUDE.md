@@ -80,9 +80,10 @@ The list of implemented and pending games, with their engine and spec, is in `re
 
 ## References (`references/`)
 
-Reference material, not app code. Do not import from it. Only `juegos.md` is meant to be edited; the rest is source material and stays as it is.
+Reference material, not app code. Do not import from it. Only `juegos.md` and `sugerencia_juegos.md` are meant to be edited; the rest is source material and stays as it is.
 
 - `juegos.md`: list of implemented and pending games. Keep it up to date.
+- `sugerencia_juegos.md`: games proposed by `game-planner`, where the user marks each one (`pendiente`, `me gusta`, `rechazado`, `implementado`). The `Estado`, `Mis notas` and `Mis gustos` content belongs to the user. Set a game to `implementado` there when you implement it.
 - `templates/`: the original static prototype, useful for design and screen flow. Its mocked auth, scoring and storage are not requirements.
 - `started-games/`: original games to port. Ignored by git, so it may be missing in a fresh clone.
 - `source-assets/`: original sprites.
