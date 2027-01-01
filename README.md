@@ -177,6 +177,8 @@ Esta ruta comprueba la URL y la clave publishable. No comprueba las tablas ni la
 
 Debe haber siempre al menos un juego activo.
 
+Si todavía no sabes qué juego añadir, usa el [agente `game-planner`](#agente-game-planner).
+
 Para diseñar el juego desde cero o portarlo de `references/started-games/`, usa la skill del proyecto. Escribe el spec y no toca código:
 
 ```text
@@ -201,6 +203,53 @@ Basado en /spec y /spec-impl. Los specs están en `specs/`.
 
 Siguiendo las buenas practicas recomendadas aquí:
 https://github.com/Klerith/fernando-skills
+
+## Agente game-planner
+
+Subagente de Claude Code que decide qué juego conviene añadir a la plataforma y recuerda lo que ya sugirió. Está en `.claude/agents/game-planner.md`.
+
+### Cómo usarlo
+
+Abre Claude Code en la raíz del proyecto y pídelo por su nombre:
+
+```text
+Usa el subagente game-planner: ¿qué juego agregamos?
+```
+
+Puedes ponerle condiciones:
+
+```text
+Usa el subagente game-planner: quiero un puzzle que no necesite assets
+```
+
+Evalúa los juegos pendientes del catálogo, ideas propias y lo que encuentra en internet. Responde con:
+
+- Un juego elegido: por qué encaja, cómo se puntúa, cuándo termina, esfuerzo y riesgos.
+- Dos alternativas y por qué no ganaron.
+- Las dudas que necesita que resuelvas.
+- La línea lista para `/nuevo-juego`.
+
+### Aceptar o rechazar
+
+Dile qué decidiste, con el motivo si rechazas:
+
+```text
+Dile a game-planner que rechazo esa sugerencia porque no quiero otro shooter
+```
+
+Un juego rechazado no vuelve a proponerse, salvo que lo pidas. Las preferencias que expreses se aplican también en las siguientes consultas.
+
+### Memoria
+
+El historial está en `.claude/agent-memory/game-planner/`: `MEMORY.md` es el índice y cada juego elegido tiene su archivo. La carpeta se crea en el primer uso. Inclúyela en tus commits para conservarla.
+
+### Después
+
+El agente no escribe specs ni código. Con el juego aceptado:
+
+1. `/nuevo-juego <línea que entregó el agente>`
+2. Revisa el spec y cambia su estado a `Aprobado`.
+3. `/spec-impl NN-juego-<id>`
 
 ## Skills usadas
 
