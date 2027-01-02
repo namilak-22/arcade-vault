@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
 import TouchControls, { TouchZone } from "@/components/touch-controls";
-import { useHydrated, useIsTouch } from "@/lib/device";
+import { useHydrated, useIsShortLandscape, useIsTouch } from "@/lib/device";
 import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
 import type { Game } from "@/lib/games";
@@ -26,6 +26,10 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const { score, level, lives } = run ?? { score: 0, level: 1, lives: ENGINES[game.id]?.lives };
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
+  // Con el modal abierto no se avisa: el teclado del celular reduce el alto.
+  const askRotate = useIsShortLandscape() && !over;
+  // Se pausa durante el render y sigue en pausa al volver a vertical.
+  if (askRotate && !paused) setPaused(true);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [missingName, setMissingName] = useState(false);
   // Cambia con cada partida, para descartar respuestas de una anterior.
@@ -184,6 +188,14 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
           onPress={(code, repeat) => engineRef.current?.press(code, repeat)}
           onRelease={(code) => engineRef.current?.release(code)}
         />
+      )}
+
+      {askRotate && (
+        <div className="rotate-notice" role="alert">
+          <div className="phone" aria-hidden="true" />
+          <p className="title">GIRA EL TELÉFONO</p>
+          <p>La partida está en pausa.</p>
+        </div>
       )}
 
       {over && (

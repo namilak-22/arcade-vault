@@ -2,20 +2,31 @@ import { useSyncExternalStore } from "react";
 
 // Pantallas táctiles: sin puntero fino ni hover.
 const TOUCH_QUERY = "(hover: none) and (pointer: coarse)";
+// Táctil en horizontal y con poco alto: el juego y los controles no caben.
+const LANDSCAPE_QUERY = `${TOUCH_QUERY} and (orientation: landscape) and (max-height: 499.98px)`;
 
-function subscribeTouch(listener: () => void) {
-  const query = window.matchMedia(TOUCH_QUERY);
-  query.addEventListener("change", listener);
-  return () => query.removeEventListener("change", listener);
+function mediaQueryStore(media: string) {
+  return {
+    subscribe(listener: () => void) {
+      const query = window.matchMedia(media);
+      query.addEventListener("change", listener);
+      return () => query.removeEventListener("change", listener);
+    },
+    matches: () => window.matchMedia(media).matches,
+  };
 }
+
+const touch = mediaQueryStore(TOUCH_QUERY);
+const landscape = mediaQueryStore(LANDSCAPE_QUERY);
+const no = () => false;
 
 // El servidor y el primer render asumen que hay teclado.
 export function useIsTouch(): boolean {
-  return useSyncExternalStore(
-    subscribeTouch,
-    () => window.matchMedia(TOUCH_QUERY).matches,
-    () => false,
-  );
+  return useSyncExternalStore(touch.subscribe, touch.matches, no);
+}
+
+export function useIsShortLandscape(): boolean {
+  return useSyncExternalStore(landscape.subscribe, landscape.matches, no);
 }
 
 const subscribeNever = () => () => {};
