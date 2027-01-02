@@ -776,64 +776,101 @@
     margin-inline: auto;
   }
 
-  /* controles táctiles: teclas de recreativa bajo la pantalla */
+  /* mando táctil, igual en todos los juegos: cruceta, B y A, y las skins en el pie */
   .touch-controls {
-    display: flex; justify-content: space-between; gap: 16px;
-    padding: 18px 0 6px;
+    display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center;
+    gap: 12px 16px;
+    padding: 12px 0 6px;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  .touch-cluster { display: grid; grid-template-columns: repeat(2, 68px); grid-auto-rows: minmax(56px, 1fr); gap: 10px 8px; }
-  .touch-cluster.left { --cap: var(--cyan); }
-  .touch-cluster.right { --cap: var(--magenta); }
-  /* Un botón sin pareja ocupa la fila entera. */
-  .touch-cluster > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* Una sola superficie: el pulgar pasa de un brazo a otro sin levantarse. */
+  .dpad {
+    justify-self: start;
+    display: grid; grid-template: repeat(3, 50px) / repeat(3, 50px);
+    grid-template-areas: ". up ." "left hub right" ". down .";
+    filter: drop-shadow(0 5px 0 color-mix(in srgb, var(--cyan) 30%, var(--bg)));
+  }
+  .dpad-arm, .dpad-hub { background: var(--bg-3); border: 0 solid var(--cyan); }
+  .dpad-arm { display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--cyan); }
+  .dpad-arm.up { grid-area: up; border-width: 2px 2px 0; border-radius: 10px 10px 0 0; }
+  .dpad-arm.down { grid-area: down; border-width: 0 2px 2px; border-radius: 0 0 10px 10px; }
+  .dpad-arm.left { grid-area: left; border-width: 2px 0 2px 2px; border-radius: 10px 0 0 10px; }
+  .dpad-arm.right { grid-area: right; border-width: 2px 2px 2px 0; border-radius: 0 10px 10px 0; }
+  .dpad-hub { grid-area: hub; }
+  .dpad-hub::after {
+    content: ""; display: block; width: 20px; height: 20px; margin: 15px; border-radius: 50%;
+    background: var(--bg); box-shadow: inset 0 2px 4px rgba(0,0,0,0.8);
+  }
+  .dpad-arm[data-off] { color: var(--line); }
+  .dpad-arm[data-pressed] { color: var(--bg); background: var(--cyan); }
+  /* A queda más alta que B, como en un mando. */
+  .touch-actions { display: flex; gap: 14px; justify-self: end; }
+  .touch-action { width: 68px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .touch-action.b { margin-top: 36px; }
+  .touch-action.a { margin-bottom: 36px; }
   .touch-btn {
-    display: flex; align-items: center; justify-content: center;
+    width: 68px; height: 68px;
     padding: 0;
     font-family: var(--pixel);
-    font-size: 10px;
-    color: var(--cap);
+    font-size: 16px;
+    color: var(--magenta);
     background: var(--bg-3);
-    border: 2px solid var(--cap);
-    border-radius: 12px;
-    box-shadow: 0 5px 0 color-mix(in srgb, var(--cap) 40%, var(--bg));
-    -webkit-tap-highlight-color: transparent;
+    border: 2px solid var(--magenta);
+    border-radius: 50%;
+    box-shadow: 0 5px 0 color-mix(in srgb, var(--magenta) 40%, var(--bg));
   }
-  .touch-cluster.left .touch-btn { font-size: 18px; }
-  /* Pulsada: la tecla se hunde y se enciende. */
+  /* Pulsado: se hunde y se enciende. */
   .touch-btn[data-pressed] {
     color: var(--bg);
-    background: var(--cap);
+    background: var(--magenta);
     transform: translateY(4px);
-    box-shadow: 0 1px 0 color-mix(in srgb, var(--cap) 40%, var(--bg)), 0 0 18px var(--cap);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--magenta) 40%, var(--bg)), 0 0 18px var(--magenta);
   }
+  /* Sin pointer-events el toque llega al contenedor, que cancela el gesto. */
+  .touch-btn:disabled { color: var(--line); border-color: var(--line); box-shadow: none; pointer-events: none; }
+  .touch-label { font-family: var(--pixel); font-size: 8px; color: var(--ink-dim); }
+  /* Columnas iguales para cualquier número de skins; "PIXEL ART" parte en dos líneas. */
+  .touch-skins { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+  .touch-skins button {
+    min-height: 44px;
+    padding: 0 2px;
+    font-family: var(--pixel);
+    font-size: 8px;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    touch-action: manipulation;
+  }
+  .touch-skins button[aria-pressed="true"] { color: var(--bg); background: var(--yellow); border-color: var(--yellow); }
 
-  /* arrastre: el juego y la franja de debajo atienden al dedo */
-  .touch-zone {
+  /* tocar el juego no desplaza ni selecciona */
+  .touch-guard {
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-  }
-  .touch-pad {
-    display: flex; align-items: center; justify-content: center;
-    height: 112px;
-    margin-top: 18px;
-    font-family: var(--pixel);
-    font-size: 10px;
-    color: var(--cyan);
-    background: var(--bg-3);
-    border: 2px dashed var(--line);
-    border-radius: 12px;
   }
 
   /* jugar en el celular: barra, juego y controles caben sin desplazarse */
   @media (hover: none) and (pointer: coarse) {
     html[data-engine] #root > .av-nav { display: none; }
+    /* Jugando, ningún toque selecciona texto, abre el menú ni amplía con dos toques. */
+    html[data-engine] body {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+    /* Sin esto, iOS no deja escribir las iniciales. */
+    html[data-engine] .modal input { -webkit-user-select: text; user-select: text; }
     html[data-engine] .av-player { margin-block: 0; padding: 8px 10px; }
     .player-hud { gap: 8px; padding: 8px; margin-bottom: 10px; }
     .hud-stats { width: 100%; justify-content: space-between; gap: 8px; }
@@ -843,7 +880,6 @@
     .hud-actions { width: 100%; gap: 6px; }
     /* Los botones se reparten la fila y pasan a la siguiente si no caben. */
     .hud-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 3px; font-size: 8px; letter-spacing: 0; }
-    .hud-actions .btn.skin { min-width: 0; }
     .hud-stats .btn.fullscreen { width: 40px; height: 40px; padding: 0; }
     .hud-stats { align-items: center; }
     /* 390px: la barra, los controles y los márgenes. 16px: el marco del CRT. */
@@ -856,8 +892,6 @@
     /* Esquinas casi rectas: las curvas recortan el campo de juego. */
     .crt.has-engine .crt-screen { border-radius: 8px; }
     .crt.has-engine .crt-bottom { display: none; }
-    .touch-controls { padding: 12px 0 6px; }
-    .touch-pad { margin-top: 12px; }
   }
   @media (hover: none) and (pointer: coarse) and (max-width: 479px) {
     .hud-stat.name { display: none; }
@@ -940,6 +974,16 @@
   .modal .actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
   .modal .input-row .btn:disabled { opacity: 0.55; cursor: wait; transform: none; }
   .modal-error { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--magenta); font-size: 12px; line-height: 1.6; color: var(--magenta); }
+  /* En un celular el campo y GUARDAR no caben en una fila. */
+  @media (max-width: 479px) {
+    .modal { padding: 28px 18px; }
+    .modal .input-row { flex-direction: column; }
+    .modal .input-row input { flex: none; }
+  }
+  /* Con menos de 16px, iOS amplía la página al tocar el campo y no vuelve. */
+  @media (hover: none) and (pointer: coarse) {
+    .modal .input-row input { font-size: 16px; }
+  }
   .toast-saved {
     font-family: var(--pixel);
     font-size: 11px;

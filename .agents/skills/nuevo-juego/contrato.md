@@ -11,7 +11,7 @@ Un juego se integra con tres piezas: un motor en `lib/engines/`, su clave en `EN
 | `lib/engines/registry.ts`        | Juegos jugables, con el tamaño del canvas.  |
 | `components/game-player.tsx`     | Barra, pausa, tecla `P`, modal y guardado.  |
 | `components/game-canvas.tsx`     | Crea y destruye el motor.                   |
-| `components/touch-controls.tsx`  | Botones, arrastre y deslizamiento táctiles. |
+| `components/touch-controls.tsx`  | Mando táctil: cruceta, `A`, `B` y skins.     |
 | `app/juegos/[id]/jugar/actions.ts` | Server Action `saveScore`.                |
 | `lib/catalog.ts`                 | Lectura del catálogo (vista `game_stats`).  |
 | `lib/leaderboard.ts`             | Lectura de los rankings.                    |
@@ -33,30 +33,30 @@ Un juego se integra con tres piezas: un motor en `lib/engines/`, su clave en `EN
 
 ## Controles táctiles
 
-Son obligatorios: todo juego se juega también con el dedo, en un celular en vertical. La plataforma los dibuja y los atiende; el juego los declara en `ENGINES` y el motor responde.
+Son obligatorios: todo juego se juega también con el dedo, en un celular en vertical, con el **mando estándar** del spec 11 (`specs/11-juegos-en-celular.md`): cruceta, botones `A` y `B`, y las skins en el pie. La forma es igual en todos; el juego declara en `ENGINES` qué envía cada control y el motor responde. No se crean controles, gestos ni estilos por juego.
 
 ### `touch` en `ENGINES`
 
-Es obligatorio y son solo datos, porque el servidor también lo importa. Elige un tipo (`TouchControls` en `types.ts`):
+Es obligatorio y son solo datos, porque el servidor también lo importa (`TouchControls` en `types.ts`):
 
-| Tipo      | Cuándo usarlo                          | Qué declara                                                     |
-| --------- | -------------------------------------- | --------------------------------------------------------------- |
-| `buttons` | Acciones sueltas o teclas mantenidas.  | Por botón: `code`, `label`, `side` y, si se repite, `repeat`.   |
-| `drag`    | Algo que sigue al dedo en horizontal.  | `tap`: el `code` que envía un toque sin mover más de 10 px.     |
-| `swipe`   | Cuatro direcciones.                    | `codes`: el `code` de `up`, `down`, `left` y `right`.           |
+| Campo       | Qué declara                                                                        |
+| ----------- | ---------------------------------------------------------------------------------- |
+| `dpad`      | El `code` de `up`, `down`, `left` y `right`. Sin valor, la dirección se ve apagada. |
+| `diagonals` | Dos direcciones a la vez. Solo si el juego lo necesita (girar y empujar).          |
+| `repeat`    | La cruceta repite (170 ms y luego cada 50 ms). Solo si el teclado también repite.  |
+| `a`, `b`    | `code` y `label` (hasta 6 caracteres). Sin valor, el botón se ve apagado.          |
 
-- Los `code` son los mismos `KeyboardEvent.code` que usa el motor, sin repetir entre botones.
-- Botones: como mucho 4 por lado, para que quepan sin desplazarse, con etiquetas de hasta 6 caracteres. Izquierda para las direcciones, derecha para las acciones.
-- `repeat: true` envía la pulsación a los 170 ms y luego cada 50 ms. Es solo para acciones que el teclado repite (mover una pieza). Las teclas mantenidas (girar una nave) no lo necesitan.
-- Deslizar envía un giro cada 24 px, sin esperar a levantar el dedo.
-- Si un juego necesita otro esquema, es un cambio de la plataforma y el spec lo describe.
+- Los `code` son los mismos `KeyboardEvent.code` que usa el motor, sin repetir entre controles.
+- `A` es la acción principal y `B` la secundaria. No repiten.
+- Si un juego no cabe en cruceta y dos botones, es un cambio de la plataforma y necesita su propio spec.
 
 ### El motor
 
+- Los gestos del navegador (zoom, selección, menú) los bloquea la plataforma: el juego no hace nada.
 - `press(code, repeat)` y `release(code)` son obligatorios y usan la misma lógica que `keydown` y `keyup`, con las mismas fases. En pausa o sin partida no hacen nada. El teclado los llama; los controles táctiles no generan eventos de teclado falsos.
 - Si ninguna acción dura mientras se mantiene, `release` no hace nada.
-- `aim(x)` solo con `drag`: posición horizontal del dedo, en coordenadas del canvas.
-- `create` recibe `options.touch`. Solo cambia los textos del canvas: en táctil hablan de botones, toques y gestos, no de teclas ni de ratón.
+- Tocar el juego o el mando no cuenta como ratón. Un motor que use el ratón escucha `pointermove` y `pointerdown` e ignora `pointerType === "touch"`: el navegador emula el ratón al tocar cualquier botón, también fuera del juego.
+- `create` recibe `options.touch`. Solo cambia los textos del canvas: en táctil hablan de la cruceta, `A` y `B`, no de teclas ni de ratón.
 - Los símbolos como `◀` y `▶` llevan `\uFE0E`, para que iOS no los dibuje como emoji.
 
 La vibración (al bajar las vidas y al terminar), la pantalla completa y el aviso de girar el teléfono los pone la plataforma.
@@ -70,8 +70,9 @@ La vibración (al bajar las vidas y al terminar), la pantalla completa y el avis
 
 Todo juego ofrece al menos tres skins en este orden: **Clásico** (`clasico`, por defecto), **Neon** (`neon`) y **Retro** (`retro`). Puede tener más. Un spec puede incluirlas, o el agente `skin-designer` las añade después de implementar el juego.
 
+- Nombres cortos: el pie del mando reparte el ancho en columnas iguales. A 360 px caben hasta 5 skins, con palabras de hasta 7 letras (más en juegos con menos skins).
 - El motor declara sus skins, exporta `<JUEGO>_SKINS` para `ENGINES` (`skins` y `defaultSkin: "clasico"`) y devuelve `setSkin`. `tetris.ts` es la referencia del patrón.
-- El botón `SKIN` y la preferencia guardada ya los pone la plataforma. El motor no usa `localStorage`.
+- El selector (botón `SKIN` en escritorio, pie del mando en táctil) y la preferencia guardada ya los pone la plataforma. El motor no usa `localStorage`.
 - La skin elegida vive dentro de `createX`, se conserva en `restart()` y `setSkin` redibuja también en pausa.
 - Una skin solo cambia lo visual, nunca reglas, tamaños ni puntuación.
 
@@ -92,7 +93,7 @@ Además:
 - Los elementos que se mueven al canvas pueden no caber en el tamaño original: el spec fija el nuevo, como al añadir la pieza siguiente junto a un tablero.
 - Los scripts auxiliares de globales pasan a módulos TypeScript.
 - El ratón, igual que el teclado, se ignora en pausa y con la partida terminada.
-- Si el original no tiene controles táctiles, el spec los define.
+- Los controles táctiles del original se sustituyen por el mando estándar: el spec dice qué envía cada control.
 - Si el original depende de la repetición de teclas del sistema (mover una pieza al mantener), se conserva.
 - `document.getElementById` y los elementos HTML fuera del canvas desaparecen. Lo que mostraban y siga haciendo falta se dibuja en el canvas.
 - Las variables globales pasan dentro de `createX`.

@@ -73,7 +73,7 @@ Usa `AskUserQuestion`, en bloques, con tu recomendación primero. Pregunta solo 
 - **Catálogo:** ¿activar una fila existente o crear una nueva? Si una fila inactiva describe este juego, recomiéndala.
 - **Reglas** (siempre desde cero): objetivo, puntuación, niveles, vidas y condición de fin, incluida la victoria.
 - **Presentación:** controles, aspecto, tamaño del canvas y sonido.
-- **Controles táctiles** (siempre): tipo (`buttons`, `drag` o `swipe`), qué hace cada botón o gesto y qué textos del canvas cambian. Son obligatorios: sigue la sección «Controles táctiles» del contrato.
+- **Controles táctiles** (siempre): qué envía cada dirección de la cruceta y los botones `A` y `B`, si hay diagonales o repetición y qué textos del canvas cambian. El mando es estándar y obligatorio: sigue la sección «Controles táctiles» del contrato.
 - **Extras del original:** cuáles se conservan y cuáles se quitan.
 
 Sigue preguntando hasta poder responder sin suponer:

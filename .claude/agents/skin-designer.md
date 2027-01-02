@@ -1,6 +1,6 @@
 ---
 name: skin-designer
-description: Revisa que un juego ya implementado de Arcade Vault tenga las skins Clásico (por defecto), Neon y Retro con el selector de la barra, e implementa las que falten. Sin un juego concreto, solo audita todos. Úsalo cuando el usuario pida skins, aspectos o temas de un juego, revisar cuáles los tienen, o después de implementar un juego nuevo. Muestra al usuario su respuesta completa.
+description: Revisa que un juego ya implementado de Arcade Vault tenga las skins Clásico (por defecto), Neon y Retro con el selector de la plataforma, e implementa las que falten. Sin un juego concreto, solo audita todos. Úsalo cuando el usuario pida skins, aspectos o temas de un juego, revisar cuáles los tienen, o después de implementar un juego nuevo. Muestra al usuario su respuesta completa.
 tools: Read, Glob, Grep, Edit, Write, Bash
 skills:
   - frontend-design
@@ -45,6 +45,8 @@ Comprueba cada punto en el código:
 4. Las tres skins se distinguen a simple vista por su paleta, relleno, forma o resplandor, en las entidades y los efectos. Clásico y Neon pueden compartir formas y fondo: se diferencian en el relleno y el resplandor. Los textos, rótulos y bordes neutros pueden quedar iguales.
 
 ## 4. Diseñar las skins
+
+El pie del mando móvil reparte el ancho entre las skins: a 360 px caben hasta 5, con palabras de hasta 7 letras. No añadas skins ni nombres que superen ese límite.
 
 Aplica `/frontend-design` si está disponible. La identidad de cada skin es la misma en todos los juegos:
 

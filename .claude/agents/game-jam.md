@@ -39,7 +39,7 @@ Elige un solo juego para el tema. Todas las variantes son de ese juego y compart
 El juego tiene que cumplir todo esto:
 
 - Se juega con teclado, con ratón opcional, sin usar la tecla `P`, que es de la plataforma.
-- Se juega también con el dedo, en un celular en vertical, con uno de los modos de la sección «Controles táctiles» del contrato.
+- Se juega también con el dedo, en un celular en vertical, con el mando estándar (cruceta, `A` y `B`) de la sección «Controles táctiles» del contrato.
 - Tiene una puntuación entera de 0 a 9999999 que sirve para competir.
 - La partida tiene un final claro.
 - Cabe en un canvas 2D de 800×600, salvo que haya un motivo para otro tamaño.
