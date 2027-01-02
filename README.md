@@ -314,6 +314,24 @@ Usa el subagente skin-designer: rocas
 
 Adapta un juego por ejecución. No puede ver el resultado, así que al terminar prueba las skins en el navegador.
 
+## Agente mobile-porter
+
+Subagente de Claude Code que revisa en un navegador real que los juegos y las páginas se vean y funcionen bien en el celular y en la computadora. Para los juegos sigue el [spec 11](specs/11-juegos-en-celular.md). Está en `.claude/agents/mobile-porter.md`.
+
+Para revisar todo sin cambiar nada:
+
+```text
+Usa el subagente mobile-porter: revisa el sitio
+```
+
+Para corregir un juego o una página:
+
+```text
+Usa el subagente mobile-porter: corrige /salon en el celular
+```
+
+Corrige un juego o una página por ejecución. Usa Chrome y, si está instalado, WebKit, con Playwright en una carpeta temporal, sin añadirlo al proyecto. La emulación no reproduce todo lo de iOS: prueba también en un iPhone.
+
 ## Skills usadas
 
 ```bash
