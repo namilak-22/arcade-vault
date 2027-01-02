@@ -1,6 +1,7 @@
 "use client";
 
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
+import { useIsTouch } from "@/lib/device";
 import { ENGINES } from "@/lib/engines/registry";
 import type { EngineCallbacks, GameEngine } from "@/lib/engines/types";
 
@@ -16,19 +17,29 @@ export default function GameCanvas({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const definition = ENGINES[gameId];
+  const touch = useIsTouch();
 
   // El motor no se recrea cuando cambian las funciones del padre.
   const handleStats = useEffectEvent(onStats);
   const handleGameOver = useEffectEvent(onGameOver);
+  // touch se lee al crear: que cambie a media partida no la reinicia.
+  const createEngine = useEffectEvent((canvas: HTMLCanvasElement) =>
+    definition?.create(
+      canvas,
+      {
+        onStats: (stats) => handleStats(stats),
+        onGameOver: (score) => handleGameOver(score),
+      },
+      { touch },
+    ),
+  );
 
   // Con cacheComponents, el cleanup también se ejecuta al ocultar la ruta.
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !definition) return;
-    const engine = definition.create(canvas, {
-      onStats: (stats) => handleStats(stats),
-      onGameOver: (score) => handleGameOver(score),
-    });
+    if (!canvas) return;
+    const engine = createEngine(canvas);
+    if (!engine) return;
     engineRef.current = engine;
     return () => {
       engine.destroy();
