@@ -109,6 +109,23 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
     };
   }, []);
 
+  // Vibración, solo en táctil. Safari no tiene navigator.vibrate.
+  const vibrate = (ms: number) => {
+    if (isTouch) navigator.vibrate?.(ms);
+  };
+
+  const handleStats = (stats: EngineStats) => {
+    // La última vida no vibra aquí: lo hace el final de la partida.
+    if (stats.lives && lives && stats.lives < lives) vibrate(200);
+    setRun(stats);
+  };
+
+  // Solo lo llama el motor: el botón FIN no vibra.
+  const handleGameOver = () => {
+    vibrate(400);
+    setOver(true);
+  };
+
   const save = async () => {
     if (!name.trim()) {
       setMissingName(true);
@@ -160,8 +177,8 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
               <GameCanvas
                 gameId={game.id}
                 engineRef={engineRef}
-                onStats={setRun}
-                onGameOver={() => setOver(true)}
+                onStats={handleStats}
+                onGameOver={handleGameOver}
               />
             )}
             {paused && (
