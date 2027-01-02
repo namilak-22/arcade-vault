@@ -59,7 +59,7 @@ const SNAKE_INSET = 2; // margen de cada tramo dentro de su casilla
 const EYE_SIZE = 6;
 const EYE_OFFSET = 8; // del centro de la cabeza, hacia delante y a cada lado
 const HINT = "Flechas o WASD para empezar";
-const TOUCH_HINT = "Desliza para empezar";
+const TOUCH_HINT = "Pulsa una dirección para empezar";
 // Filas donde cabe la ayuda sin tapar la serpiente; la segunda, por la fruta.
 const HINT_ROW = 9;
 const HINT_ALT_ROW = 5;

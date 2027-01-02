@@ -26,14 +26,14 @@ Los cuatro se juegan con teclado en la computadora o con el dedo en el celular. 
 
 #### En el celular
 
-Se juega en vertical: la barra arriba, el juego en medio y los controles debajo.
+Se juega en vertical: la barra arriba, el juego en medio y el mando debajo. El mando es igual en todos los juegos: cruceta, botones `A` y `B`, y en el pie las skins del juego. Lo que un juego no usa se ve apagado.
 
-| Juego         | Controles táctiles                                                                                                                                         |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ROCAS         | `◀` `▶` giran y `EMPUJE` acelera mientras se mantienen. `FUEGO` dispara un tiro por toque. `NOVA` detona la Bomba Nova.                                    |
-| CAÍDA         | `◀` `▶` mueven y `▼` baja; se repiten al mantener. `GIRAR` rota y `CAER` hace la caída instantánea. En el selector, `◀` `▶` eligen nivel y `CAER` empieza. |
-| BLOQUE BUSTER | Arrastra sobre el juego o la franja de debajo y la paleta sigue al dedo. Un toque saca y continúa de nivel.                                                |
-| SERPENTINA    | Desliza sobre el juego o la franja de debajo. Un mismo gesto puede encadenar giros.                                                                        |
+| Juego         | Cruceta                                                              | `A`                       | `B`                                        |
+| ------------- | -------------------------------------------------------------------- | ------------------------- | ------------------------------------------ |
+| ROCAS         | `◀` `▶` giran y `▲` acelera; en diagonal, las dos cosas              | Dispara un tiro por toque | Detona la Bomba Nova                       |
+| CAÍDA         | `◀` `▶` mueven (en el selector, eligen nivel) y `▼` baja; se repiten | Rota                      | Caída instantánea; en el selector, empieza |
+| BLOQUE BUSTER | `◀` `▶` mueven la paleta                                             | Saca y continúa de nivel  | —                                          |
+| SERPENTINA    | Las 4 direcciones                                                    | —                         | —                                          |
 
 - En horizontal aparece `GIRA EL TELÉFONO` y la partida se pausa.
 - El celular vibra al perder una vida y al terminar la partida, si el navegador lo permite. En iPhone no vibra.
@@ -48,7 +48,7 @@ Se juega en vertical: la barra arriba, el juego en medio y los controles debajo.
 | `Espacio` | Disparar              |
 | `B`       | Detonar la Bomba Nova |
 
-El botón `SKIN` de la barra del reproductor cambia entre Clásico (por defecto), Neon, Retro y Vectorial, también durante la partida y en pausa. La elección se guarda en el navegador.
+El botón `SKIN` de la barra del reproductor (en el celular, el pie del mando) cambia entre Clásico (por defecto), Neon, Retro y Vectorial, también durante la partida y en pausa. La elección se guarda en el navegador.
 
 #### CAÍDA
 
@@ -62,7 +62,7 @@ Un juego de piezas que caen, con power-ups (Bomba, Rayo, Tinte, Gravedad y Conge
 | `Espacio` | Empezar          | Caída instantánea        |
 | `Enter`   | Empezar          |                          |
 
-El botón `SKIN` de la barra del reproductor cambia entre Clásico (por defecto), Neon, Retro, Pastel y Pixel art, también durante la partida. La elección se guarda en el navegador.
+El botón `SKIN` de la barra del reproductor (en el celular, el pie del mando) cambia entre Clásico (por defecto), Neon, Retro, Pastel y Pixel art, también durante la partida. La elección se guarda en el navegador.
 
 #### BLOQUE BUSTER
 
@@ -74,7 +74,7 @@ Rebota la pelota para romper los muros de 5 niveles. Los bloques grises aguantan
 | Mover el ratón   | La paleta sigue al cursor            |
 | `Espacio`, clic  | Sacar y continuar al siguiente nivel |
 
-El botón `SKIN` de la barra del reproductor cambia entre Clásico (por defecto), Neon, Retro y Pixel art, también durante la partida y en pausa. La elección se guarda en el navegador.
+El botón `SKIN` de la barra del reproductor (en el celular, el pie del mando) cambia entre Clásico (por defecto), Neon, Retro y Pixel art, también durante la partida y en pausa. La elección se guarda en el navegador.
 
 Sprites de Petraheim, en la skin Pixel art.
 
@@ -89,7 +89,7 @@ Come frutas para crecer sin chocar con las paredes ni contigo. Cada fruta vale 1
 | `←` o `A` | Ir a la izquierda |
 | `→` o `D` | Ir a la derecha   |
 
-El botón `SKIN` de la barra del reproductor cambia entre Clásico (por defecto), Neon y Retro, también durante la partida y en pausa. La elección se guarda en el navegador.
+El botón `SKIN` de la barra del reproductor (en el celular, el pie del mando) cambia entre Clásico (por defecto), Neon y Retro, también durante la partida y en pausa. La elección se guarda en el navegador.
 
 Sprites de frutas: Google Snake, vía The Spriters Resource.
 
@@ -298,7 +298,7 @@ Usa siempre la ruta: con solo el número, `/spec-impl` encontraría un spec de `
 
 ## Agente skin-designer
 
-Subagente de Claude Code que revisa que cada juego tenga las skins **Clásico** (por defecto), **Neon** y **Retro**, elegibles con el botón `SKIN` de la barra, y añade las que falten. Está en `.claude/agents/skin-designer.md`.
+Subagente de Claude Code que revisa que cada juego tenga las skins **Clásico** (por defecto), **Neon** y **Retro**, elegibles con el botón `SKIN` de la barra o en el pie del mando, y añade las que falten. Está en `.claude/agents/skin-designer.md`.
 
 Para revisar todos los juegos sin cambiar nada:
 

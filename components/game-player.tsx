@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
-import TouchControls, { TouchZone } from "@/components/touch-controls";
+import TouchControls, { TouchGuard } from "@/components/touch-controls";
 import {
   useCanFullscreen,
   useHydrated,
@@ -183,7 +183,8 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         </div>
         <div className="hud-actions">
           {/* Se quita el foco para que Espacio no vuelva a pulsar el botón. */}
-          {skin && (
+          {/* En táctil las skins están en el pie del mando. */}
+          {skin && !isTouch && (
             <button className="btn skin" onClick={(e) => { e.currentTarget.blur(); nextSkin(); }}>SKIN: {skin.name.toUpperCase()}</button>
           )}
           <button className="btn yellow" onClick={(e) => { e.currentTarget.blur(); setPaused((p) => !p); }}>{paused ? "REANUDAR" : "PAUSA"}</button>
@@ -192,13 +193,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         </div>
       </div>
 
-      <TouchZone
-        controls={isTouch && touch && touch.type !== "buttons" ? touch : null}
-        active={!paused && !over}
-        onPress={(code) => engineRef.current?.press(code)}
-        onRelease={(code) => engineRef.current?.release(code)}
-        onAim={(x) => engineRef.current?.aim?.(x)}
-      >
+      <TouchGuard enabled={isTouch}>
         <div className="crt has-engine">
           <div className="crt-screen">
             {hasCanvas && (
@@ -224,14 +219,17 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
             <span>CARGA · 1MB</span>
           </div>
         </div>
-      </TouchZone>
+      </TouchGuard>
 
-      {hasCanvas && isTouch && touch?.type === "buttons" && (
+      {hasCanvas && isTouch && touch && (
         <TouchControls
-          buttons={touch.buttons}
+          controls={touch}
+          skins={skins}
+          skin={skin?.id}
           active={!paused && !over}
           onPress={(code, repeat) => engineRef.current?.press(code, repeat)}
           onRelease={(code) => engineRef.current?.release(code)}
+          onSkin={(id) => storeSkin(game.id, id)}
         />
       )}
 

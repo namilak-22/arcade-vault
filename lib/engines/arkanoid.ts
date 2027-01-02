@@ -861,7 +861,7 @@ export const createArkanoid: CreateEngine = (canvas, callbacks, options) => {
     drawCenteredText(`Nivel ${state.level} completado`, 260, 56);
     drawCenteredText(
       options?.touch
-        ? "Toca para continuar"
+        ? "Pulsa A para continuar"
         : "Presiona Espacio o haz clic para continuar",
       380,
       20,
@@ -888,7 +888,7 @@ export const createArkanoid: CreateEngine = (canvas, callbacks, options) => {
     // Entre el muro más bajo y la paleta.
     if (state.screen === "serve") {
       drawCenteredText(
-        options?.touch ? "Toca para sacar" : "ESPACIO o clic para sacar",
+        options?.touch ? "Pulsa A para sacar" : "ESPACIO o clic para sacar",
         480,
         16,
         "#a0a0c0",
@@ -952,7 +952,9 @@ export const createArkanoid: CreateEngine = (canvas, callbacks, options) => {
   }
 
   // El centro de la paleta sigue al ratón, aunque el cursor salga del canvas.
-  function onMouseMove(e: MouseEvent) {
+  function onMouseMove(e: PointerEvent) {
+    // Un toque fuera del juego (el mando, la barra) no mueve la paleta.
+    if (e.pointerType === "touch") return;
     // Escala y franja lateral de object-fit: contain.
     const rect = canvas.getBoundingClientRect();
     const scale = Math.min(rect.width / W, rect.height / H);
@@ -961,8 +963,8 @@ export const createArkanoid: CreateEngine = (canvas, callbacks, options) => {
     aim((e.clientX - rect.left - offsetX) / scale);
   }
 
-  function onMouseDown(e: MouseEvent) {
-    if (e.button !== 0 || ignoresInput()) return;
+  function onMouseDown(e: PointerEvent) {
+    if (e.pointerType === "touch" || e.button !== 0 || ignoresInput()) return;
     pressAction();
   }
 
@@ -1051,16 +1053,16 @@ export const createArkanoid: CreateEngine = (canvas, callbacks, options) => {
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
     window.removeEventListener("blur", onBlur);
-    window.removeEventListener("mousemove", onMouseMove);
-    canvas.removeEventListener("mousedown", onMouseDown);
+    window.removeEventListener("pointermove", onMouseMove);
+    canvas.removeEventListener("pointerdown", onMouseDown);
   }
 
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("blur", onBlur);
-  window.addEventListener("mousemove", onMouseMove);
-  canvas.addEventListener("mousedown", onMouseDown);
+  window.addEventListener("pointermove", onMouseMove);
+  canvas.addEventListener("pointerdown", onMouseDown);
   restart();
 
-  return { pause, resume, restart, destroy, setSkin, press, release, aim };
+  return { pause, resume, restart, destroy, setSkin, press, release };
 };

@@ -30,7 +30,7 @@ Lo que va entre `<>` se sustituye. Las líneas que empiezan por `>>` son notas p
 
 - Motor de <juego> en `lib/engines/<archivo>.ts` y su clave `<id>` en `ENGINES`.
 - <Ajustes de la plataforma que este juego necesita.>
-- Controles táctiles: <botones, arrastre o deslizamiento>.
+- Controles táctiles: el mando estándar del spec 11, con <cruceta, `A` y `B`>.
 - <Assets en `public/assets/<id>/`.>
 - Migración que <activa o crea> la fila `<id>`.
 - Puntuaciones y rankings con lo que ya existe.
@@ -71,7 +71,7 @@ No hay tablas ni columnas nuevas. Las puntuaciones usan `saveScore` con `gameId:
 
 | Teclado o ratón | Táctil        | Acción |
 | --------------- | ------------- | ------ |
-| <…>             | <botón/gesto> | <…>    |
+| <…>             | <cruceta/A/B> | <…>    |
 
 ## Pantalla
 
@@ -87,7 +87,7 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 1. Crear `lib/engines/<archivo>.ts` con las constantes, las entidades y el estado.
 2. Añadir la actualización y las reglas.
 3. Añadir el dibujo<, y copiar y cargar los assets>.
-4. Añadir la entrada (con `press`, `release` y, si hay arrastre, `aim`), los textos táctiles, el bucle, `pause`, `resume`, `restart`, `destroy` y los dos avisos.
+4. Añadir la entrada (con `press` y `release`), los textos táctiles, el bucle, `pause`, `resume`, `restart`, `destroy` y los dos avisos.
 5. Registrar el motor en `ENGINES`, con `touch`.
 6. <Solo fila nueva: añadir la portada `.cover-<id>` con `/frontend-design`.>
 7. Escribir la migración, mostrarla, esperar confirmación y aplicarla. Desde aquí se puede jugar.
@@ -116,7 +116,7 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 - [ ] Tras entrar y salir varias veces, cada pulsación actúa una sola vez.
 - [ ] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
 - [ ] Emulando un celular en vertical se juega una partida completa solo con el dedo.
-- [ ] <Un criterio por botón o gesto.>
+- [ ] <Un criterio por dirección y botón.>
 - [ ] En táctil el canvas no menciona teclas ni ratón.
 - [ ] En pausa y con el modal abierto, los controles no mueven nada.
 - [ ] A 390×664 y a 360×640 se ven barra, juego y controles sin desplazarse.

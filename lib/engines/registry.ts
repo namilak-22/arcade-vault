@@ -14,14 +14,10 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     skins: ASTEROIDS_SKINS,
     defaultSkin: "clasico",
     touch: {
-      type: "buttons",
-      buttons: [
-        { code: "ArrowLeft", label: "◀", side: "left" },
-        { code: "ArrowRight", label: "▶", side: "left" },
-        { code: "ArrowUp", label: "EMPUJE", side: "right" },
-        { code: "Space", label: "FUEGO", side: "right" },
-        { code: "KeyB", label: "NOVA", side: "right" },
-      ],
+      dpad: { up: "ArrowUp", left: "ArrowLeft", right: "ArrowRight" },
+      diagonals: true, // girar y empujar con el mismo pulgar
+      a: { code: "Space", label: "FUEGO" },
+      b: { code: "KeyB", label: "NOVA" },
     },
   },
   caida: {
@@ -31,14 +27,11 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     skins: TETRIS_SKINS,
     defaultSkin: "clasico",
     touch: {
-      type: "buttons",
-      buttons: [
-        { code: "ArrowLeft", label: "◀", side: "left", repeat: true },
-        { code: "ArrowRight", label: "▶", side: "left", repeat: true },
-        { code: "ArrowDown", label: "▼", side: "left", repeat: true },
-        { code: "ArrowUp", label: "GIRAR", side: "right" },
-        { code: "Space", label: "CAER", side: "right" },
-      ],
+      // Sin arriba: rotar es A.
+      dpad: { down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" },
+      repeat: true,
+      a: { code: "ArrowUp", label: "GIRAR" },
+      b: { code: "Space", label: "CAER" },
     },
   },
   "bloque-buster": {
@@ -48,7 +41,10 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     lives: 3,
     skins: ARKANOID_SKINS,
     defaultSkin: "clasico",
-    touch: { type: "drag", tap: "Space" },
+    touch: {
+      dpad: { left: "ArrowLeft", right: "ArrowRight" },
+      a: { code: "Space", label: "SACAR" },
+    },
   },
   serpentina: {
     create: createSnake,
@@ -57,8 +53,7 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     skins: SNAKE_SKINS,
     defaultSkin: "clasico",
     touch: {
-      type: "swipe",
-      codes: {
+      dpad: {
         up: "ArrowUp",
         down: "ArrowDown",
         left: "ArrowLeft",

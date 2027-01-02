@@ -13,7 +13,6 @@ export type GameEngine = {
   setSkin?: (id: string) => void; // cambia el aspecto y redibuja, también en pausa
   press: (code: string, repeat?: boolean) => void; // igual que un keydown
   release: (code: string) => void; // igual que un keyup
-  aim?: (x: number) => void; // posición horizontal, en coordenadas del canvas
 };
 
 export type CreateEngine = (
@@ -22,20 +21,19 @@ export type CreateEngine = (
   options?: { touch: boolean }, // solo cambia los textos del canvas
 ) => GameEngine;
 
-export type TouchButton = {
+export type TouchAction = {
   code: string; // el mismo KeyboardEvent.code que usa el motor
-  label: string; // lo que se ve y lee el lector de pantalla
-  side: "left" | "right";
-  repeat?: boolean; // repite mientras se mantiene
+  label: string; // la acción, bajo la letra; hasta 6 caracteres
 };
 
-export type TouchControls =
-  | { type: "buttons"; buttons: TouchButton[] }
-  | { type: "drag"; tap: string } // code que envía un toque
-  | {
-      type: "swipe"; // code que envía cada dirección
-      codes: { up: string; down: string; left: string; right: string };
-    };
+// El mando es igual en todos los juegos: cada uno solo dice qué envía cada control.
+export type TouchControls = {
+  dpad: { up?: string; down?: string; left?: string; right?: string }; // sin valor, apagada
+  diagonals?: boolean; // dos direcciones a la vez; sin él, manda el eje dominante
+  repeat?: boolean; // la cruceta repite mientras se mantiene
+  a?: TouchAction; // sin valor, el botón se ve apagado
+  b?: TouchAction;
+};
 
 // Cada juego declara el tamaño de su canvas.
 export type EngineDefinition = {

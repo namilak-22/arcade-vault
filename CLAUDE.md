@@ -54,7 +54,7 @@ The list of implemented and pending games, with their engine and spec, is in `re
 - Read `.agents/skills/nuevo-juego/contrato.md` before adding or changing an engine. It holds the full integration rules; `lib/engines/types.ts` holds the types.
 - The server also imports the engines through `ENGINES`. Using `window`, `document`, `Audio`, `Image` or `localStorage` outside the engine's `createX` function breaks the build and score saving.
 - `components/game-player.tsx` owns the HUD, pause (`P` key), skin button, game-over modal and score saving. `components/game-canvas.tsx` creates and destroys the engine. Engines do not reimplement any of that.
-- Every game must be playable on a portrait phone: it declares `touch` in `ENGINES`, and `components/touch-controls.tsx` drives the engine's `press`, `release` and `aim`.
+- Every game must be playable on a portrait phone: it declares `touch` in `ENGINES` for the standard gamepad (D-pad, A, B and skins, `components/touch-controls.tsx`), which drives the engine's `press` and `release`. No per-game controls: see `specs/11-juegos-en-celular.md`.
 - Game images and sounds go in `public/assets/<id>/`.
 
 ### Data

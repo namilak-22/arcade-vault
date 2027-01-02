@@ -735,7 +735,7 @@ function drawSelector(
     drawBlock(ctx, skin, CENTER_X + (type - 4.5) * BLOCK, 310, type);
   // U+FE0E: sin él, iOS dibuja ◀ y ▶ como emoji.
   drawText(ctx, touch ? "◀\uFE0E ▶\uFE0E nivel" : "← → nivel", 400);
-  drawText(ctx, touch ? "CAER empezar" : "ESPACIO empezar", 425);
+  drawText(ctx, touch ? "B empezar" : "ESPACIO empezar", 425);
 }
 
 function draw(

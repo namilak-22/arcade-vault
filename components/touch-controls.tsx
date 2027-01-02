@@ -3,88 +3,157 @@
 import {
   type PointerEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useEffectEvent,
   useRef,
 } from "react";
-import type {
-  TouchButton,
-  TouchControls as Controls,
-} from "@/lib/engines/types";
+import type { TouchControls as Controls } from "@/lib/engines/types";
 
 const REPEAT_DELAY = 170; // ms hasta la primera repetición
 const REPEAT_EVERY = 50; // ms entre las siguientes
 
-const TAP_SLOP = 10; // px que puede moverse un dedo y seguir siendo un toque
-const SWIPE_STEP = 24; // px de recorrido que envían un giro
+const DEAD_ZONE = 0.14; // radio central de la cruceta que no pulsa nada, sobre su ancho
+const DIAGONAL = Math.tan(Math.PI / 8); // 22,5°: desde aquí entra el segundo eje
 
-const SIDES = ["left", "right"] as const;
+const DIRECTIONS = [
+  { id: "up", arrow: "▲", name: "Arriba" },
+  { id: "left", arrow: "◀", name: "Izquierda" },
+  { id: "right", arrow: "▶", name: "Derecha" },
+  { id: "down", arrow: "▼", name: "Abajo" },
+] as const;
 
-// Posición horizontal del dedo en coordenadas del canvas.
-function canvasX(canvas: HTMLCanvasElement, clientX: number) {
-  // Escala y franja lateral de object-fit: contain.
-  const rect = canvas.getBoundingClientRect();
-  const scale = Math.min(
-    rect.width / canvas.width,
-    rect.height / canvas.height,
-  );
-  if (!scale) return null;
-  const offset = (rect.width - canvas.width * scale) / 2;
-  return (clientX - rect.left - offset) / scale;
+type Direction = (typeof DIRECTIONS)[number]["id"];
+
+// Direcciones que marca el dedo según dónde está respecto al centro de la cruceta.
+function directionsAt(
+  pad: DOMRect,
+  x: number,
+  y: number,
+  diagonals: boolean,
+): Direction[] {
+  const dx = x - (pad.left + pad.width / 2);
+  const dy = y - (pad.top + pad.height / 2);
+  if (Math.hypot(dx, dy) < pad.width * DEAD_ZONE) return [];
+  const horizontal = dx > 0 ? "right" : "left";
+  const vertical = dy > 0 ? "down" : "up";
+  const [major, minor]: Direction[] =
+    Math.abs(dx) > Math.abs(dy)
+      ? [horizontal, vertical]
+      : [vertical, horizontal];
+  const ratio =
+    Math.min(Math.abs(dx), Math.abs(dy)) / Math.max(Math.abs(dx), Math.abs(dy));
+  return diagonals && ratio > DIAGONAL ? [major, minor] : [major];
 }
 
-// Un dedo sobre un botón.
+// iOS amplía al tocar dos veces y selecciona al mantener, y solo lo evita cancelar
+// touchstart. El onTouchStart de React es pasivo y no puede: va con addEventListener.
+// Cancelarlo anula el click, así que solo va en lo que usa eventos de puntero.
+function useBlockGestures(ref: RefObject<HTMLElement | null>, enabled = true) {
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || !enabled) return;
+    const block = (e: TouchEvent) => e.preventDefault();
+    element.addEventListener("touchstart", block, { passive: false });
+    return () => element.removeEventListener("touchstart", block);
+  }, [ref, enabled]);
+}
+
+// Lo que pulsa un dedo.
 type Hold = {
-  code: string;
-  element: HTMLElement;
+  codes: string[];
+  pad: boolean; // empezó en la cruceta: puede cambiar de dirección sin levantarse
   timer?: ReturnType<typeof setTimeout>;
 };
 
 export default function TouchControls({
-  buttons,
+  controls,
+  skins,
+  skin,
   active,
   onPress,
   onRelease,
+  onSkin,
 }: {
-  buttons: TouchButton[];
+  controls: Controls;
+  skins?: { id: string; name: string }[];
+  skin?: string; // id de la activa
   active: boolean; // false en pausa o con el modal abierto
   onPress: (code: string, repeat?: boolean) => void;
   onRelease: (code: string) => void;
+  onSkin: (id: string) => void;
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  const pad = useRef<HTMLDivElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
+  // Las skins quedan fuera: se eligen con click.
+  useBlockGestures(pad);
+  useBlockGestures(actions);
   const holds = useRef(new Map<number, Hold>()); // por pointerId
 
   const isHeld = (code: string) =>
-    [...holds.current.values()].some((hold) => hold.code === code);
+    [...holds.current.values()].some((hold) => hold.codes.includes(code));
+
+  // Enciende en pantalla lo que esté pulsado.
+  function paint() {
+    for (const element of root.current?.querySelectorAll<HTMLElement>(
+      "[data-code]",
+    ) ?? [])
+      element.toggleAttribute("data-pressed", isHeld(element.dataset.code!));
+  }
+
+  // Cambia lo que pulsa un dedo. Lo que otro dedo mantiene no se suelta ni se repite.
+  function setCodes(hold: Hold, codes: string[]) {
+    const added = codes.filter((code) => !isHeld(code));
+    const removed = hold.codes.filter((code) => !codes.includes(code));
+    const changed = removed.length > 0 || codes.length !== hold.codes.length;
+    hold.codes = codes;
+    for (const code of removed) if (!isHeld(code)) onRelease(code);
+    for (const code of added) onPress(code);
+    if (!changed) return;
+    paint();
+
+    if (!hold.pad || !controls.repeat) return;
+    clearTimeout(hold.timer);
+    if (!codes.length) return;
+    const repeat = () => hold.codes.forEach((code) => onPress(code, true));
+    hold.timer = setTimeout(() => {
+      repeat();
+      hold.timer = setInterval(repeat, REPEAT_EVERY);
+    }, REPEAT_DELAY);
+  }
 
   function release(pointerId: number) {
     const hold = holds.current.get(pointerId);
     if (!hold) return;
+    setCodes(hold, []);
     clearTimeout(hold.timer);
     holds.current.delete(pointerId);
-    // Otro dedo puede seguir sobre el mismo botón.
-    if (isHeld(hold.code)) return;
-    delete hold.element.dataset.pressed;
-    onRelease(hold.code);
   }
 
-  function press(e: PointerEvent<HTMLButtonElement>, button: TouchButton) {
+  function down(e: PointerEvent<HTMLElement>, pad: boolean, codes: string[]) {
     // Sin foco ni eventos de ratón emulados.
     e.preventDefault();
     if (!active || e.button !== 0) return;
-    const { code } = button;
-    const hold: Hold = { code, element: e.currentTarget };
-    const first = !isHeld(code);
-    holds.current.set(e.pointerId, hold);
-    // El dedo puede salirse del botón sin soltarlo.
+    // El dedo puede salirse del control sin soltarlo.
     e.currentTarget.setPointerCapture(e.pointerId);
-    if (!first) return;
-    hold.element.dataset.pressed = "";
-    onPress(code);
-    if (!button.repeat) return;
-    hold.timer = setTimeout(() => {
-      onPress(code, true);
-      hold.timer = setInterval(() => onPress(code, true), REPEAT_EVERY);
-    }, REPEAT_DELAY);
+    const hold: Hold = { codes: [], pad };
+    holds.current.set(e.pointerId, hold);
+    setCodes(hold, codes);
+  }
+
+  function padCodes(e: PointerEvent<HTMLElement>) {
+    return directionsAt(
+      e.currentTarget.getBoundingClientRect(),
+      e.clientX,
+      e.clientY,
+      controls.diagonals ?? false,
+    ).flatMap((direction) => controls.dpad[direction] ?? []);
+  }
+
+  function slide(e: PointerEvent<HTMLElement>) {
+    const hold = holds.current.get(e.pointerId);
+    if (hold) setCodes(hold, padCodes(e));
   }
 
   const releaseAll = useEffectEvent(() => {
@@ -97,141 +166,116 @@ export default function TouchControls({
     return () => releaseAll();
   }, [active]);
 
+  const lift = {
+    onPointerUp: (e: PointerEvent) => release(e.pointerId),
+    onPointerCancel: (e: PointerEvent) => release(e.pointerId),
+    onLostPointerCapture: (e: PointerEvent) => release(e.pointerId),
+  };
+
   return (
-    <div className="touch-controls" onContextMenu={(e) => e.preventDefault()}>
-      {SIDES.map((side) => (
-        <div key={side} className={`touch-cluster ${side}`}>
-          {buttons
-            .filter((button) => button.side === side)
-            .map((button) => (
+    <div
+      ref={root}
+      className="touch-controls"
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <div
+        ref={pad}
+        className="dpad"
+        role="group"
+        aria-label="Direcciones"
+        onPointerDown={(e) => down(e, true, padCodes(e))}
+        onPointerMove={slide}
+        {...lift}
+      >
+        {DIRECTIONS.map(({ id, arrow, name }) => (
+          <span
+            key={id}
+            className={`dpad-arm ${id}`}
+            role="img"
+            aria-label={name}
+            data-off={controls.dpad[id] ? undefined : true}
+            data-code={controls.dpad[id]}
+          >
+            {/* U+FE0E: sin él, iOS dibuja ◀ y ▶ como emoji. */}
+            {arrow + "\uFE0E"}
+          </span>
+        ))}
+        <span className="dpad-hub" aria-hidden="true" />
+      </div>
+
+      <div ref={actions} className="touch-actions">
+        {(["b", "a"] as const).map((id) => {
+          const action = controls[id];
+          return (
+            <div key={id} className={`touch-action ${id}`}>
               <button
-                key={button.code}
                 type="button"
                 className="touch-btn"
                 // Con teclado se juega con las teclas, no con estos botones.
                 tabIndex={-1}
-                onPointerDown={(e) => press(e, button)}
-                onPointerUp={(e) => release(e.pointerId)}
-                onPointerCancel={(e) => release(e.pointerId)}
-                onLostPointerCapture={(e) => release(e.pointerId)}
+                disabled={!action}
+                aria-label={
+                  action?.label ?? `Botón ${id.toUpperCase()} sin uso`
+                }
+                data-code={action?.code}
+                onPointerDown={(e) => action && down(e, false, [action.code])}
+                {...lift}
               >
-                {/* U+FE0E: sin él, iOS dibuja ◀ y ▶ como emoji. */}
-                {button.label + "\uFE0E"}
+                {id.toUpperCase()}
               </button>
-            ))}
+              <span className="touch-label" aria-hidden="true">
+                {action?.label ?? "—"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {skins && (
+        <div className="touch-skins" role="group" aria-label="Skin">
+          {skins.map(({ id, name }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === skin}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onSkin(id);
+              }}
+            >
+              {name}
+            </button>
+          ))}
         </div>
-      ))}
+      )}
     </div>
   );
 }
 
-// El juego y la franja de debajo, donde se arrastra o se desliza sin tapar la pantalla.
-// Siempre envuelve al juego, para que activarlo no vuelva a crear el canvas.
-export function TouchZone({
-  controls,
-  active,
-  onPress,
-  onRelease,
-  onAim,
+// En táctil, tocar el juego no hace nada: sin esto, el navegador emula el ratón
+// y el motor lo tomaría por un clic. Siempre envuelve al juego, para que
+// activarlo no vuelva a crear el canvas.
+export function TouchGuard({
+  enabled,
   children,
 }: {
-  controls: Exclude<Controls, { type: "buttons" }> | null; // null: no hace nada
-  active: boolean; // false en pausa o con el modal abierto
-  onPress: (code: string) => void;
-  onRelease: (code: string) => void;
-  onAim: (x: number) => void;
+  enabled: boolean;
   children: ReactNode;
 }) {
-  // Por pointerId: dónde empezó cada dedo y si ya se ha movido.
-  const fingers = useRef(
-    new Map<number, { x: number; y: number; moved: boolean }>(),
-  );
-
-  useEffect(() => {
-    const current = fingers.current;
-    if (!active) current.clear();
-    return () => current.clear();
-  }, [active]);
-
-  function send(code: string) {
-    onPress(code);
-    onRelease(code);
-  }
-
-  // Un giro por cada tramo de SWIPE_STEP, sin esperar a levantar el dedo.
-  function swipe(
-    e: PointerEvent<HTMLDivElement>,
-    finger: { x: number; y: number },
-    codes: Extract<Controls, { type: "swipe" }>["codes"],
-  ) {
-    const dx = e.clientX - finger.x;
-    const dy = e.clientY - finger.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) <= SWIPE_STEP) return;
-    // Manda el eje con más recorrido.
-    if (Math.abs(dx) > Math.abs(dy)) send(dx > 0 ? codes.right : codes.left);
-    else send(dy > 0 ? codes.down : codes.up);
-    // La medida del siguiente giro empieza aquí.
-    finger.x = e.clientX;
-    finger.y = e.clientY;
-  }
-
-  function aim(e: PointerEvent<HTMLDivElement>) {
-    const canvas = e.currentTarget.querySelector("canvas");
-    const x = canvas && canvasX(canvas, e.clientX);
-    if (x !== null) onAim(x);
-  }
-
-  function down(e: PointerEvent<HTMLDivElement>) {
-    // El ratón ya lo atiende el motor.
-    if (!controls || e.pointerType === "mouse") return;
-    // Sin eventos de ratón emulados: el toque no puede contar dos veces.
-    e.preventDefault();
-    if (!active) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    fingers.current.set(e.pointerId, {
-      x: e.clientX,
-      y: e.clientY,
-      moved: false,
-    });
-    if (controls.type === "drag") aim(e);
-  }
-
-  function move(e: PointerEvent<HTMLDivElement>) {
-    const finger = fingers.current.get(e.pointerId);
-    if (!finger || !controls) return;
-    if (controls.type === "swipe") return swipe(e, finger, controls.codes);
-    if (Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > TAP_SLOP)
-      finger.moved = true;
-    aim(e);
-  }
-
-  function up(e: PointerEvent<HTMLDivElement>) {
-    const finger = fingers.current.get(e.pointerId);
-    if (!finger) return;
-    fingers.current.delete(e.pointerId);
-    if (!controls) return;
-    // Un gesto muy rápido puede completar el recorrido al levantar el dedo.
-    if (controls.type === "swipe") swipe(e, finger, controls.codes);
-    else if (!finger.moved) send(controls.tap);
-  }
-
+  const block = (e: { preventDefault: () => void }) => {
+    if (enabled) e.preventDefault();
+  };
+  const ref = useRef<HTMLDivElement>(null);
+  useBlockGestures(ref, enabled);
   return (
     <div
-      className={controls ? "touch-zone" : undefined}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
-      // Algunos navegadores emulan el ratón al terminar el toque.
-      onTouchEnd={(e) => controls && e.preventDefault()}
-      onContextMenu={(e) => controls && e.preventDefault()}
+      ref={ref}
+      className={enabled ? "touch-guard" : undefined}
+      onPointerDown={(e) => e.pointerType !== "mouse" && block(e)}
+      onTouchEnd={block}
+      onContextMenu={block}
     >
       {children}
-      {controls && (
-        <div className="touch-pad">
-          {controls.type === "drag" ? "◀\uFE0E ARRASTRA ▶\uFE0E" : "DESLIZA"}
-        </div>
-      )}
     </div>
   );
 }
