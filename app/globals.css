@@ -775,6 +775,41 @@
     margin-inline: auto;
   }
 
+  /* controles táctiles: teclas de recreativa bajo la pantalla */
+  .touch-controls {
+    display: flex; justify-content: space-between; gap: 16px;
+    padding: 18px 0 6px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .touch-cluster { display: grid; grid-template-columns: repeat(2, 68px); grid-auto-rows: minmax(56px, 1fr); gap: 10px 8px; }
+  .touch-cluster.left { --cap: var(--cyan); }
+  .touch-cluster.right { --cap: var(--magenta); }
+  /* Un botón sin pareja ocupa la fila entera. */
+  .touch-cluster > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .touch-btn {
+    display: flex; align-items: center; justify-content: center;
+    padding: 0;
+    font-family: var(--pixel);
+    font-size: 10px;
+    color: var(--cap);
+    background: var(--bg-3);
+    border: 2px solid var(--cap);
+    border-radius: 12px;
+    box-shadow: 0 5px 0 color-mix(in srgb, var(--cap) 40%, var(--bg));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .touch-cluster.left .touch-btn { font-size: 18px; }
+  /* Pulsada: la tecla se hunde y se enciende. */
+  .touch-btn[data-pressed] {
+    color: var(--bg);
+    background: var(--cap);
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--cap) 40%, var(--bg)), 0 0 18px var(--cap);
+  }
+
   /* aviso para pantallas táctiles */
   .kb-notice {
     position: absolute; inset: 0;
