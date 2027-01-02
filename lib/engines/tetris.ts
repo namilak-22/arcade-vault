@@ -776,11 +776,11 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
 
   // ── Teclado ─────────────────────────────────────────────────────────────────
   // Cada función devuelve si la tecla actúa en su fase.
-  function selectorKey(e: KeyboardEvent) {
-    switch (e.code) {
+  function selectorKey(code: string, repeat: boolean) {
+    switch (code) {
       case "ArrowLeft":
       case "ArrowRight": {
-        const step = e.code === "ArrowLeft" ? -1 : 1;
+        const step = code === "ArrowLeft" ? -1 : 1;
         state.startLevel = Math.min(
           MAX_START_LEVEL,
           Math.max(1, state.startLevel + step),
@@ -791,8 +791,8 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
       case "Space":
       case "Enter":
       case "NumpadEnter":
-        if (!e.repeat) {
-          blockDrop = e.code === "Space";
+        if (!repeat) {
+          blockDrop = code === "Space";
           startGame(state);
         }
         return true;
@@ -802,8 +802,8 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
   }
 
   // Se conserva la repetición de teclas del sistema, como en el original.
-  function playingKey(e: KeyboardEvent) {
-    switch (e.code) {
+  function playingKey(code: string, repeat: boolean) {
+    switch (code) {
       case "ArrowLeft":
         move(state, -1);
         return true;
@@ -818,7 +818,7 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
         tryRotate(state);
         return true;
       case "Space":
-        if (!e.repeat) blockDrop = false;
+        if (!repeat) blockDrop = false;
         if (!blockDrop) hardDrop(state);
         return true;
       default:
@@ -826,16 +826,26 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
     }
   }
 
-  function onKeyDown(e: KeyboardEvent) {
-    // En pausa (también con el modal abierto) o sin partida, las teclas son de la página.
-    if (paused || state.phase === "gameover") return;
-    // Los atajos del navegador no se capturan.
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const used = state.phase === "select" ? selectorKey(e) : playingKey(e);
-    if (!used) return;
-    e.preventDefault();
+  // Devuelve si la tecla actúa. En pausa (también con el modal abierto) o sin partida, no.
+  function press(code: string, repeat = false) {
+    if (paused || state.phase === "gameover") return false;
+    const used =
+      state.phase === "select"
+        ? selectorKey(code, repeat)
+        : playingKey(code, repeat);
+    if (!used) return false;
     render();
     notify();
+    return true;
+  }
+
+  // Ninguna acción dura mientras se mantiene la tecla: no hay nada que soltar.
+  function release() {}
+
+  function onKeyDown(e: KeyboardEvent) {
+    // Los atajos del navegador no se capturan.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (press(e.code, e.repeat)) e.preventDefault();
   }
 
   // ── Bucle ───────────────────────────────────────────────────────────────────
@@ -897,5 +907,5 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
   window.addEventListener("keydown", onKeyDown);
   restart();
 
-  return { pause, resume, restart, destroy, setSkin };
+  return { pause, resume, restart, destroy, setSkin, press, release };
 };

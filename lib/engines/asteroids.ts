@@ -765,16 +765,25 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
   // ── Teclado ─────────────────────────────────────────────────────────────────
   let paused = false;
 
+  // Devuelve si la pulsación entra: en pausa o sin partida no hace nada.
+  function press(code: string) {
+    if (paused || state === "gameover") return false;
+    justPressed[code] = !keys[code];
+    keys[code] = true;
+    return true;
+  }
+
+  function release(code: string) {
+    keys[code] = false;
+  }
+
   function onKeyDown(e: KeyboardEvent) {
-    // En pausa o sin partida, las teclas son de la página.
-    if (paused || state === "gameover") return;
-    justPressed[e.code] = !keys[e.code];
-    keys[e.code] = true;
-    if (GAME_KEYS.includes(e.code)) e.preventDefault();
+    // Si no entra, la tecla es de la página.
+    if (press(e.code) && GAME_KEYS.includes(e.code)) e.preventDefault();
   }
 
   function onKeyUp(e: KeyboardEvent) {
-    keys[e.code] = false;
+    release(e.code);
   }
 
   function clearInput() {
@@ -864,5 +873,5 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
   window.addEventListener("keyup", onKeyUp);
   restart();
 
-  return { pause, resume, restart, destroy, setSkin };
+  return { pause, resume, restart, destroy, setSkin, press, release };
 };

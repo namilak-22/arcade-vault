@@ -11,11 +11,15 @@ export type GameEngine = {
   restart: () => void; // partida nueva, sin pausa
   destroy: () => void; // detiene el bucle y quita los listeners
   setSkin?: (id: string) => void; // cambia el aspecto y redibuja, también en pausa
+  press?: (code: string, repeat?: boolean) => void; // igual que un keydown
+  release?: (code: string) => void; // igual que un keyup
+  aim?: (x: number) => void; // posición horizontal, en coordenadas del canvas
 };
 
 export type CreateEngine = (
   canvas: HTMLCanvasElement,
   callbacks: EngineCallbacks,
+  options?: { touch: boolean }, // solo cambia los textos del canvas
 ) => GameEngine;
 
 export type TouchButton = {
