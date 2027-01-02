@@ -42,6 +42,7 @@ Project subagents live in `.claude/agents/`.
 - `game-jam`: given a theme, designs one game and writes at least two alternative specs in `specs/game-jam/<game-id>/`, all in `Borrador`, without asking questions. Show the user its full answer.
   - The user approves one variant, which stays in that folder. Run it with its path, `/spec-impl game-jam/<game-id>/<file>`: the number alone would match a spec in `specs/`.
 - `skin-designer`: every game must offer the `clasico` (default), `neon` and `retro` skins. Use it to check which games do, or to add skins to an implemented game, including a newly added one. Without a game it only audits; with one it implements it. Run one game at a time, since they share `registry.ts`. Show the user its full answer.
+- `mobile-porter`: checks in a real browser that the games (per `specs/11-juegos-en-celular.md`) and the site pages look and work well on phones and desktop. Use it to review or fix the mobile or responsive version, including after adding a game or page. Without a target it only audits; with one it fixes it. One target at a time, and never alongside `skin-designer` on the same game, since both edit the engine and `registry.ts`. Show the user its full answer.
 
 ## Architecture
 

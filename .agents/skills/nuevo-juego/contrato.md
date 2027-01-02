@@ -35,6 +35,8 @@ Un juego se integra con tres piezas: un motor en `lib/engines/`, su clave en `EN
 
 Son obligatorios: todo juego se juega también con el dedo, en un celular en vertical, con el **mando estándar** del spec 11 (`specs/11-juegos-en-celular.md`): cruceta, botones `A` y `B`, y las skins en el pie. La forma es igual en todos; el juego declara en `ENGINES` qué envía cada control y el motor responde. No se crean controles, gestos ni estilos por juego.
 
+El agente `mobile-porter` revisa esta parte en un navegador real y corrige lo que falle.
+
 ### `touch` en `ENGINES`
 
 Es obligatorio y son solo datos, porque el servidor también lo importa (`TouchControls` en `types.ts`):
