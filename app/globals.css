@@ -685,6 +685,7 @@
     margin-bottom: 18px;
     flex-wrap: wrap;
   }
+  .hud-stats { display: flex; gap: 24px; flex-wrap: wrap; }
   .hud-stat { display: flex; flex-direction: column; gap: 4px; }
   .hud-stat .l { font-family: var(--mono); font-size: 10px; color: var(--ink-faint); letter-spacing: 0.14em; text-transform: uppercase; }
   .hud-stat .v { font-family: var(--pixel); font-size: 16px; color: var(--cyan); text-shadow: 0 0 6px rgba(0,245,255,0.5); }
@@ -828,6 +829,34 @@
     background: var(--bg-3);
     border: 2px dashed var(--line);
     border-radius: 12px;
+  }
+
+  /* jugar en el celular: barra, juego y controles caben sin desplazarse */
+  @media (hover: none) and (pointer: coarse) {
+    html[data-engine] #root > .av-nav { display: none; }
+    html[data-engine] .av-player { margin-block: 0; padding: 8px 10px; }
+    .player-hud { gap: 8px; padding: 8px; margin-bottom: 10px; }
+    .hud-stats { width: 100%; justify-content: space-between; gap: 12px; }
+    .hud-stat .v { font-size: 13px; }
+    .hud-actions { width: 100%; gap: 6px; }
+    /* Los botones se reparten la fila y pasan a la siguiente si no caben. */
+    .hud-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 8px; font-size: 8px; letter-spacing: 0.08em; }
+    .hud-actions .btn.skin { min-width: 0; }
+    /* 390px: la barra, los controles y los márgenes. 16px: el marco del CRT. */
+    .crt.has-engine {
+      max-width: calc((100dvh - 390px) * 4 / 3 + 16px);
+      padding: 8px;
+      border-radius: 14px;
+      box-shadow: 0 0 0 3px #1b1b22, 0 0 0 4px #2a2a35, 0 16px 40px -20px rgba(0,245,255,0.35);
+    }
+    /* Esquinas casi rectas: las curvas recortan el campo de juego. */
+    .crt.has-engine .crt-screen { border-radius: 8px; }
+    .crt.has-engine .crt-bottom { display: none; }
+    .touch-controls { padding: 12px 0 6px; }
+    .touch-pad { margin-top: 12px; }
+  }
+  @media (hover: none) and (pointer: coarse) and (max-width: 479px) {
+    .hud-stat.name { display: none; }
   }
 
   /* game over modal */
