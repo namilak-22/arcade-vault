@@ -830,20 +830,6 @@
     border-radius: 12px;
   }
 
-  /* aviso para pantallas táctiles */
-  .kb-notice {
-    position: absolute; inset: 0;
-    container-type: inline-size;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 4cqw;
-    padding: 16px;
-    text-align: center;
-  }
-  .kb-notice svg { width: 44cqw; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  .kb-notice p { margin: 0; max-width: 32ch; font-size: clamp(11px, 2.2cqw, 15px); color: var(--ink-dim); text-wrap: balance; }
-  .kb-notice p.pixel { font-size: clamp(13px, 3.6cqw, 28px); color: var(--yellow); }
-  .hud-actions .btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
-
   /* game over modal */
   .modal-bd {
     position: fixed; inset: 0; z-index: 80;

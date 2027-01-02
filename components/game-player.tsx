@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
-import KeyboardNotice from "@/components/keyboard-notice";
 import TouchControls, { TouchZone } from "@/components/touch-controls";
 import { useHydrated, useIsTouch } from "@/lib/device";
 import { ENGINES } from "@/lib/engines/registry";
@@ -20,9 +19,8 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const isTouch = useIsTouch();
   const hydrated = useHydrated();
   const touch = ENGINES[game.id]?.touch;
-  const needsKeyboard = isTouch && !touch;
   // El motor no se crea hasta saber si el navegador es táctil.
-  const hasCanvas = hydrated && !needsKeyboard;
+  const hasCanvas = hydrated;
   // Puntuación, nivel y vidas los da el motor. Hasta entonces (null), la barra usa los de ENGINES.
   const [run, setRun] = useState<EngineStats | null>(null);
   const { score, level, lives } = run ?? { score: 0, level: 1, lives: ENGINES[game.id]?.lives };
@@ -59,7 +57,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   // Tecla P y pausa al ocultar la pestaña.
   // Con el modal abierto no hacen nada.
   useEffect(() => {
-    if (needsKeyboard || over) return;
+    if (over) return;
     const onKeyDown = (e: KeyboardEvent) => {
       // Sin repeticiones ni atajos del navegador (Cmd+P, Ctrl+P).
       if (e.code !== "KeyP" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -74,7 +72,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
       window.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [needsKeyboard, over]);
+  }, [over]);
 
   const resetScreen = () => {
     setRun(null);
@@ -101,12 +99,11 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   // Sin pie ni márgenes grandes la página no se desplaza y el menú no tapa la barra.
   // El atributo se quita al ocultar la ruta.
   useLayoutEffect(() => {
-    if (needsKeyboard) return;
     document.documentElement.dataset.engine = "";
     return () => {
       delete document.documentElement.dataset.engine;
     };
-  }, [needsKeyboard]);
+  }, []);
 
   const save = async () => {
     if (!name.trim()) {
@@ -138,10 +135,10 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         <div className="hud-actions">
           {/* Se quita el foco para que Espacio no vuelva a pulsar el botón. */}
           {skin && (
-            <button className="btn skin" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); nextSkin(); }}>SKIN: {skin.name.toUpperCase()}</button>
+            <button className="btn skin" onClick={(e) => { e.currentTarget.blur(); nextSkin(); }}>SKIN: {skin.name.toUpperCase()}</button>
           )}
-          <button className="btn yellow" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); setPaused((p) => !p); }}>{paused ? "REANUDAR" : "PAUSA"}</button>
-          <button className="btn magenta" disabled={needsKeyboard} onClick={(e) => { e.currentTarget.blur(); setOver(true); }}>FIN</button>
+          <button className="btn yellow" onClick={(e) => { e.currentTarget.blur(); setPaused((p) => !p); }}>{paused ? "REANUDAR" : "PAUSA"}</button>
+          <button className="btn magenta" onClick={(e) => { e.currentTarget.blur(); setOver(true); }}>FIN</button>
           <button className="btn ghost" onClick={() => router.push(`/juegos/${game.id}`)}>SALIR</button>
         </div>
       </div>
@@ -153,21 +150,17 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         onRelease={(code) => engineRef.current?.release(code)}
         onAim={(x) => engineRef.current?.aim?.(x)}
       >
-        <div className={needsKeyboard ? "crt" : "crt has-engine"}>
+        <div className="crt has-engine">
           <div className="crt-screen">
-            {needsKeyboard ? (
-              <KeyboardNotice />
-            ) : (
-              hasCanvas && (
-                <GameCanvas
-                  gameId={game.id}
-                  engineRef={engineRef}
-                  onStats={setRun}
-                  onGameOver={() => setOver(true)}
-                />
-              )
+            {hasCanvas && (
+              <GameCanvas
+                gameId={game.id}
+                engineRef={engineRef}
+                onStats={setRun}
+                onGameOver={() => setOver(true)}
+              />
             )}
-            {paused && !needsKeyboard && (
+            {paused && (
               <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
                 <div>
                   <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
