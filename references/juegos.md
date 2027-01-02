@@ -15,7 +15,7 @@ Lista de los juegos del catálogo. Actualízala al implementar o cambiar un jueg
 | BLOQUE BUSTER | `bloque-buster` | ARCADE    | `arkanoid.ts`           | [09](../specs/09-juego-bloque-buster.md) | `references/started-games/03-arkanoid`                         |
 | SERPENTINA    | `serpentina`    | ARCADE    | `snake.ts`              | [10](../specs/10-juego-serpentina.md)    | Desde cero; sprites en `references/source-assets/snake-assets` |
 
-Todos usan un canvas de 800 × 600 y necesitan teclado.
+Todos usan un canvas de 800 × 600 y se juegan con teclado o, en el celular, con controles táctiles: botones en ROCAS y CAÍDA, arrastre en BLOQUE BUSTER y deslizamiento en SERPENTINA.
 
 ### Particularidades
 

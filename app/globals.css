@@ -836,13 +836,15 @@
     html[data-engine] #root > .av-nav { display: none; }
     html[data-engine] .av-player { margin-block: 0; padding: 8px 10px; }
     .player-hud { gap: 8px; padding: 8px; margin-bottom: 10px; }
-    .hud-stats { width: 100%; justify-content: space-between; gap: 12px; }
-    .hud-stat .v { font-size: 13px; }
+    .hud-stats { width: 100%; justify-content: space-between; gap: 8px; }
+    /* Caben 5 vidas y 7 cifras en una sola fila a 360px. */
+    .hud-stat .v { font-size: 12px; }
+    .hud-stat.lives .v { font-size: 11px; }
     .hud-actions { width: 100%; gap: 6px; }
     /* Los botones se reparten la fila y pasan a la siguiente si no caben. */
-    .hud-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 5px; font-size: 8px; letter-spacing: 0.04em; }
+    .hud-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 3px; font-size: 8px; letter-spacing: 0; }
     .hud-actions .btn.skin { min-width: 0; }
-    .hud-stats .btn.fullscreen { width: 44px; height: 40px; padding: 0; }
+    .hud-stats .btn.fullscreen { width: 40px; height: 40px; padding: 0; }
     .hud-stats { align-items: center; }
     /* 390px: la barra, los controles y los márgenes. 16px: el marco del CRT. */
     .crt.has-engine {

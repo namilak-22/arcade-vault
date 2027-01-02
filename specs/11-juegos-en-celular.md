@@ -1,6 +1,6 @@
 # SPEC 11 — Jugar en el celular
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 08, SPEC 09, SPEC 10
 > **Date:** 2027-01-01
 > **Objective:** Hacer jugables ROCAS, CAÍDA, BLOQUE BUSTER y SERPENTINA en un celular en vertical, con controles táctiles propios de cada juego.
@@ -218,56 +218,56 @@ Los criterios táctiles se comprueban en la emulación de dispositivo y en un ce
 
 **Build**
 
-- [ ] `npm run build` termina sin errores.
-- [ ] `npm run lint` termina sin errores.
-- [ ] La consola no muestra errores ni avisos de hidratación en los 4 juegos.
+- [x] `npm run build` termina sin errores.
+- [x] `npm run lint` termina sin errores.
+- [x] La consola no muestra errores ni avisos de hidratación en los 4 juegos.
 
 **ROCAS**
 
-- [ ] `◀` y `▶` giran y `EMPUJE` acelera mientras se mantienen.
-- [ ] Se puede girar, empujar y disparar a la vez.
-- [ ] Mantener `FUEGO` dispara una sola vez.
-- [ ] Con la nova disponible, `NOVA` la usa y el canvas no menciona la tecla `B`.
+- [x] `◀` y `▶` giran y `EMPUJE` acelera mientras se mantienen.
+- [x] Se puede girar, empujar y disparar a la vez.
+- [x] Mantener `FUEGO` dispara una sola vez.
+- [x] Con la nova disponible, `NOVA` la usa y el canvas no menciona la tecla `B`.
 
 **CAÍDA**
 
-- [ ] En el selector, `◀` y `▶` cambian el nivel y `CAER` empieza, sin dejar caer la primera pieza.
-- [ ] Mantener `◀`, `▶` o `▼` repite el movimiento.
-- [ ] `GIRAR` rota una vez por toque y `CAER` hace una sola caída.
+- [x] En el selector, `◀` y `▶` cambian el nivel y `CAER` empieza, sin dejar caer la primera pieza.
+- [x] Mantener `◀`, `▶` o `▼` repite el movimiento.
+- [x] `GIRAR` rota una vez por toque y `CAER` hace una sola caída.
 
 **BLOQUE BUSTER**
 
-- [ ] La paleta queda bajo el dedo al arrastrar sobre el juego y debajo de él.
-- [ ] Un toque saca y continúa de nivel, una sola vez.
-- [ ] Arrastrar no saca.
+- [x] La paleta queda bajo el dedo al arrastrar sobre el juego y debajo de él.
+- [x] Un toque saca y continúa de nivel, una sola vez.
+- [x] Arrastrar no saca.
 
 **SERPENTINA**
 
-- [ ] Deslizar en las 4 direcciones gira la serpiente, sin permitir invertirla.
-- [ ] Un gesto en L hace dos giros seguidos.
+- [x] Deslizar en las 4 direcciones gira la serpiente, sin permitir invertirla.
+- [x] Un gesto en L hace dos giros seguidos.
 
 **Plataforma**
 
-- [ ] En los 4 juegos, `PAUSA`, `FIN`, `JUGAR DE NUEVO`, `SALIR` y `SKIN` funcionan con el dedo.
-- [ ] El modal permite escribir las iniciales y guardar la puntuación desde el celular.
-- [ ] En pausa y con el modal abierto, los controles no mueven nada.
-- [ ] Pausar con un botón mantenido y reanudar no deja la nave girando ni la pieza moviéndose.
-- [ ] Tocar, mantener o tocar dos veces los controles no desplaza, no amplía ni selecciona texto.
-- [ ] A 390×664 y a 360×640 se ven barra, juego y controles sin desplazarse, en los 4 juegos.
-- [ ] En horizontal aparece `GIRA EL TELÉFONO` y la partida queda en pausa.
-- [ ] Con el teclado del celular abierto en el modal, no aparece `GIRA EL TELÉFONO` y se puede guardar.
-- [ ] Tras entrar y salir varias veces, cada toque actúa una sola vez.
+- [x] En los 4 juegos, `PAUSA`, `FIN`, `JUGAR DE NUEVO`, `SALIR` y `SKIN` funcionan con el dedo.
+- [x] El modal permite escribir las iniciales y guardar la puntuación desde el celular.
+- [x] En pausa y con el modal abierto, los controles no mueven nada.
+- [x] Pausar con un botón mantenido y reanudar no deja la nave girando ni la pieza moviéndose.
+- [x] Tocar, mantener o tocar dos veces los controles no desplaza, no amplía ni selecciona texto.
+- [x] A 390×664 y a 360×640 se ven barra, juego y controles sin desplazarse, en los 4 juegos.
+- [x] En horizontal aparece `GIRA EL TELÉFONO` y la partida queda en pausa.
+- [x] Con el teclado del celular abierto en el modal, no aparece `GIRA EL TELÉFONO` y se puede guardar.
+- [x] Tras entrar y salir varias veces, cada toque actúa una sola vez.
 
 **Extras**
 
-- [ ] Donde existe `navigator.vibrate`, perder una vida y terminar la partida hacen vibrar el celular.
-- [ ] Donde `document.fullscreenEnabled` es verdadero, el botón entra y sale, y `SALIR` deja la pantalla normal.
-- [ ] Donde es falso no hay botón, y sin `navigator.vibrate` no hay errores.
+- [x] Donde existe `navigator.vibrate`, perder una vida y terminar la partida hacen vibrar el celular.
+- [x] Donde `document.fullscreenEnabled` es verdadero, el botón entra y sale, y `SALIR` deja la pantalla normal.
+- [x] Donde es falso no hay botón, y sin `navigator.vibrate` no hay errores.
 
 **Sin regresiones**
 
-- [ ] En escritorio no aparecen controles táctiles y los 4 juegos se manejan como antes.
-- [ ] `references/` solo cambia en `juegos.md`.
+- [x] En escritorio no aparecen controles táctiles y los 4 juegos se manejan como antes.
+- [x] `references/` solo cambia en `juegos.md`.
 
 ## Decisions
 
