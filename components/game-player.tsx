@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
 import KeyboardNotice from "@/components/keyboard-notice";
+import TouchControls from "@/components/touch-controls";
 import { useHydrated, useIsTouch } from "@/lib/device";
 import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
@@ -18,7 +19,9 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const engineRef = useRef<GameEngine | null>(null);
   const isTouch = useIsTouch();
   const hydrated = useHydrated();
-  const needsKeyboard = isTouch;
+  const touch = ENGINES[game.id]?.touch;
+  // Por ahora solo los juegos con botones se pueden jugar con el dedo.
+  const needsKeyboard = isTouch && touch?.type !== "buttons";
   // El motor no se crea hasta saber si el navegador es táctil.
   const hasCanvas = hydrated && !needsKeyboard;
   // Puntuación, nivel y vidas los da el motor. Hasta entonces (null), la barra usa los de ENGINES.
@@ -173,6 +176,15 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {hasCanvas && isTouch && touch?.type === "buttons" && (
+        <TouchControls
+          buttons={touch.buttons}
+          active={!paused && !over}
+          onPress={(code, repeat) => engineRef.current?.press(code, repeat)}
+          onRelease={(code) => engineRef.current?.release(code)}
+        />
+      )}
 
       {over && (
         <div className="modal-bd">
