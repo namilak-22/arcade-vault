@@ -907,18 +907,32 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
   const ignoresInput = () =>
     paused || state.screen === "won" || state.screen === "lost";
 
-  function onKeyDown(e: KeyboardEvent) {
+  // Devuelve si la tecla es del juego y entra.
+  function press(code: string, repeat = false) {
+    if (ignoresInput() || !GAME_KEYS.includes(code)) return false;
+    if (code !== "Space") pressedKeys.add(code);
+    else if (!repeat) pressAction();
+    return true;
+  }
+
+  function release(code: string) {
+    pressedKeys.delete(code);
+  }
+
+  // Centra la paleta en x, en coordenadas del canvas.
+  function aim(x: number) {
     if (ignoresInput()) return;
+    movePaddleTo(x - state.paddle.w / 2);
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
     // Los atajos del navegador no se capturan.
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (!GAME_KEYS.includes(e.code)) return;
-    e.preventDefault();
-    if (e.code !== "Space") pressedKeys.add(e.code);
-    else if (!e.repeat) pressAction();
+    if (press(e.code, e.repeat)) e.preventDefault();
   }
 
   function onKeyUp(e: KeyboardEvent) {
-    pressedKeys.delete(e.code);
+    release(e.code);
   }
 
   // Si la ventana pierde el foco no llega el keyup.
@@ -928,14 +942,12 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
 
   // El centro de la paleta sigue al ratón, aunque el cursor salga del canvas.
   function onMouseMove(e: MouseEvent) {
-    if (ignoresInput()) return;
     // Escala y franja lateral de object-fit: contain.
     const rect = canvas.getBoundingClientRect();
     const scale = Math.min(rect.width / W, rect.height / H);
     if (!scale) return;
     const offsetX = (rect.width - W * scale) / 2;
-    const x = (e.clientX - rect.left - offsetX) / scale;
-    movePaddleTo(x - state.paddle.w / 2);
+    aim((e.clientX - rect.left - offsetX) / scale);
   }
 
   function onMouseDown(e: MouseEvent) {
@@ -1039,5 +1051,5 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
   canvas.addEventListener("mousedown", onMouseDown);
   restart();
 
-  return { pause, resume, restart, destroy, setSkin };
+  return { pause, resume, restart, destroy, setSkin, press, release, aim };
 };

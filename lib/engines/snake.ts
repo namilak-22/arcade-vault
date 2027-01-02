@@ -364,17 +364,25 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
   // ── Entrada ─────────────────────────────────────────────────────────────────
   let paused = false;
 
+  // Devuelve si la tecla es del juego y entra.
+  function press(code: string, repeat = false) {
+    // En pausa (también con el modal abierto) o sin partida, no.
+    if (paused || state.screen === "won" || state.screen === "lost")
+      return false;
+    const direction = KEY_DIRECTIONS[code];
+    if (!direction) return false;
+    // Sin la imagen no hay fruta: la serpiente todavía no arranca.
+    if (!repeat && loaded) turn(state, direction);
+    return true;
+  }
+
+  // Los giros no duran mientras se mantiene la tecla: no hay nada que soltar.
+  function release() {}
+
   function onKeyDown(e: KeyboardEvent) {
-    // En pausa (también con el modal abierto) o sin partida, no se captura.
-    if (paused || state.screen === "won" || state.screen === "lost") return;
     // Los atajos del navegador no se capturan.
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const direction = KEY_DIRECTIONS[e.code];
-    if (!direction) return;
-    e.preventDefault();
-    // Sin la imagen no hay fruta: la serpiente todavía no arranca.
-    if (e.repeat || !loaded) return;
-    turn(state, direction);
+    if (press(e.code, e.repeat)) e.preventDefault();
   }
 
   // ── Avisos ──────────────────────────────────────────────────────────────────
@@ -460,5 +468,5 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
   window.addEventListener("keydown", onKeyDown);
   restart();
 
-  return { pause, resume, restart, destroy, setSkin };
+  return { pause, resume, restart, destroy, setSkin, press, release };
 };
