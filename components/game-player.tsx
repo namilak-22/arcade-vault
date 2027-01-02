@@ -20,8 +20,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const isTouch = useIsTouch();
   const hydrated = useHydrated();
   const touch = ENGINES[game.id]?.touch;
-  // Los juegos de deslizamiento todavía no se pueden jugar con el dedo.
-  const needsKeyboard = isTouch && touch?.type === "swipe";
+  const needsKeyboard = isTouch && !touch;
   // El motor no se crea hasta saber si el navegador es táctil.
   const hasCanvas = hydrated && !needsKeyboard;
   // Puntuación, nivel y vidas los da el motor. Hasta entonces (null), la barra usa los de ENGINES.
@@ -148,7 +147,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
       </div>
 
       <TouchZone
-        controls={isTouch && touch?.type === "drag" ? touch : null}
+        controls={isTouch && touch && touch.type !== "buttons" ? touch : null}
         active={!paused && !over}
         onPress={(code) => engineRef.current?.press(code)}
         onRelease={(code) => engineRef.current?.release(code)}

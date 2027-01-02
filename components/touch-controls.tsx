@@ -16,6 +16,7 @@ const REPEAT_DELAY = 170; // ms hasta la primera repetición
 const REPEAT_EVERY = 50; // ms entre las siguientes
 
 const TAP_SLOP = 10; // px que puede moverse un dedo y seguir siendo un toque
+const SWIPE_STEP = 24; // px de recorrido que envían un giro
 
 const SIDES = ["left", "right"] as const;
 
@@ -124,7 +125,7 @@ export default function TouchControls({
   );
 }
 
-// El juego y la franja de debajo, donde se arrastra sin tapar la pantalla.
+// El juego y la franja de debajo, donde se arrastra o se desliza sin tapar la pantalla.
 // Siempre envuelve al juego, para que activarlo no vuelva a crear el canvas.
 export function TouchZone({
   controls,
@@ -134,7 +135,7 @@ export function TouchZone({
   onAim,
   children,
 }: {
-  controls: Extract<Controls, { type: "drag" }> | null; // null: no hace nada
+  controls: Exclude<Controls, { type: "buttons" }> | null; // null: no hace nada
   active: boolean; // false en pausa o con el modal abierto
   onPress: (code: string) => void;
   onRelease: (code: string) => void;
@@ -151,6 +152,28 @@ export function TouchZone({
     if (!active) current.clear();
     return () => current.clear();
   }, [active]);
+
+  function send(code: string) {
+    onPress(code);
+    onRelease(code);
+  }
+
+  // Un giro por cada tramo de SWIPE_STEP, sin esperar a levantar el dedo.
+  function swipe(
+    e: PointerEvent<HTMLDivElement>,
+    finger: { x: number; y: number },
+    codes: Extract<Controls, { type: "swipe" }>["codes"],
+  ) {
+    const dx = e.clientX - finger.x;
+    const dy = e.clientY - finger.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) <= SWIPE_STEP) return;
+    // Manda el eje con más recorrido.
+    if (Math.abs(dx) > Math.abs(dy)) send(dx > 0 ? codes.right : codes.left);
+    else send(dy > 0 ? codes.down : codes.up);
+    // La medida del siguiente giro empieza aquí.
+    finger.x = e.clientX;
+    finger.y = e.clientY;
+  }
 
   function aim(e: PointerEvent<HTMLDivElement>) {
     const canvas = e.currentTarget.querySelector("canvas");
@@ -170,12 +193,13 @@ export function TouchZone({
       y: e.clientY,
       moved: false,
     });
-    aim(e);
+    if (controls.type === "drag") aim(e);
   }
 
   function move(e: PointerEvent<HTMLDivElement>) {
     const finger = fingers.current.get(e.pointerId);
-    if (!finger) return;
+    if (!finger || !controls) return;
+    if (controls.type === "swipe") return swipe(e, finger, controls.codes);
     if (Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > TAP_SLOP)
       finger.moved = true;
     aim(e);
@@ -185,9 +209,10 @@ export function TouchZone({
     const finger = fingers.current.get(e.pointerId);
     if (!finger) return;
     fingers.current.delete(e.pointerId);
-    if (!controls || finger.moved) return;
-    onPress(controls.tap);
-    onRelease(controls.tap);
+    if (!controls) return;
+    // Un gesto muy rápido puede completar el recorrido al levantar el dedo.
+    if (controls.type === "swipe") swipe(e, finger, controls.codes);
+    else if (!finger.moved) send(controls.tap);
   }
 
   return (
@@ -203,7 +228,9 @@ export function TouchZone({
     >
       {children}
       {controls && (
-        <div className="touch-pad">{"◀\uFE0E ARRASTRA ▶\uFE0E"}</div>
+        <div className="touch-pad">
+          {controls.type === "drag" ? "◀\uFE0E ARRASTRA ▶\uFE0E" : "DESLIZA"}
+        </div>
       )}
     </div>
   );
