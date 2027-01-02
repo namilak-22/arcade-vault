@@ -511,7 +511,7 @@ class Pickup {
 // ── Motor ─────────────────────────────────────────────────────────────────────
 type GameState = "playing" | "dead" | "gameover";
 
-export const createAsteroids: CreateEngine = (canvas, callbacks) => {
+export const createAsteroids: CreateEngine = (canvas, callbacks, options) => {
   const ctx = canvas.getContext("2d")!;
   let skinId: SkinId = DEFAULT_SKIN; // restart() la conserva
 
@@ -725,7 +725,7 @@ export const createAsteroids: CreateEngine = (canvas, callbacks) => {
     if (hasNova && state !== "gameover") {
       ctx.textAlign = "left";
       ctx.fillStyle = skin.nova;
-      ctx.fillText("NOVA [B]", 14, 48);
+      ctx.fillText(options?.touch ? "NOVA" : "NOVA [B]", 14, 48);
     }
   }
 

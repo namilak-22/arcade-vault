@@ -726,27 +726,35 @@ function drawSelector(
   ctx: CanvasRenderingContext2D,
   skin: Skin,
   startLevel: number,
+  touch: boolean,
 ) {
   drawText(ctx, "NIVEL INICIAL", 180, 20, ACCENT);
   drawText(ctx, String(startLevel), 240, 56);
   // un bloque de cada una de las 7 piezas, con la skin actual
   for (let type = 1; type <= 7; type++)
     drawBlock(ctx, skin, CENTER_X + (type - 4.5) * BLOCK, 310, type);
-  drawText(ctx, "← → nivel", 400);
-  drawText(ctx, "ESPACIO empezar", 425);
+  // U+FE0E: sin él, iOS dibuja ◀ y ▶ como emoji.
+  drawText(ctx, touch ? "◀\uFE0E ▶\uFE0E nivel" : "← → nivel", 400);
+  drawText(ctx, touch ? "CAER empezar" : "ESPACIO empezar", 425);
 }
 
-function draw(ctx: CanvasRenderingContext2D, state: GameState, skinId: SkinId) {
+function draw(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  skinId: SkinId,
+  touch: boolean,
+) {
   const skin = SKINS[skinId];
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, W, H);
   drawBoard(ctx, skin, state);
   drawPanel(ctx, skin, state);
-  if (state.phase === "select") drawSelector(ctx, skin, state.startLevel);
+  if (state.phase === "select")
+    drawSelector(ctx, skin, state.startLevel, touch);
 }
 
 // ── Motor ─────────────────────────────────────────────────────────────────────
-export const createTetris: CreateEngine = (canvas, callbacks) => {
+export const createTetris: CreateEngine = (canvas, callbacks, options) => {
   const ctx = canvas.getContext("2d")!;
 
   let state = createState(1);
@@ -756,7 +764,7 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
   // Espacio empezó la partida: sus repeticiones no hacen caída instantánea.
   let blockDrop = false;
 
-  const render = () => draw(ctx, state, skinId);
+  const render = () => draw(ctx, state, skinId, options?.touch ?? false);
 
   // ── Avisos ──────────────────────────────────────────────────────────────────
   let sent: EngineStats | null = null;

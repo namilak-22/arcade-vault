@@ -59,6 +59,7 @@ const SNAKE_INSET = 2; // margen de cada tramo dentro de su casilla
 const EYE_SIZE = 6;
 const EYE_OFFSET = 8; // del centro de la cabeza, hacia delante y a cada lado
 const HINT = "Flechas o WASD para empezar";
+const TOUCH_HINT = "Desliza para empezar";
 // Filas donde cabe la ayuda sin tapar la serpiente; la segunda, por la fruta.
 const HINT_ROW = 9;
 const HINT_ALT_ROW = 5;
@@ -248,7 +249,7 @@ function update(state: State, dt: number) {
 }
 
 // ── Motor ─────────────────────────────────────────────────────────────────────
-export const createSnake: CreateEngine = (canvas, callbacks) => {
+export const createSnake: CreateEngine = (canvas, callbacks, options) => {
   const ctx = canvas.getContext("2d")!;
   const state = createInitialState();
   let skinId: SkinId = DEFAULT_SKIN;
@@ -339,7 +340,11 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
     ctx.font = "16px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(HINT, W / 2, row * CELL + CELL / 2);
+    ctx.fillText(
+      options?.touch ? TOUCH_HINT : HINT,
+      W / 2,
+      row * CELL + CELL / 2,
+    );
   }
 
   function render() {

@@ -508,7 +508,7 @@ function drawBackground(ctx: CanvasRenderingContext2D, skin: Skin) {
   ctx.restore();
 }
 
-export const createArkanoid: CreateEngine = (canvas, callbacks) => {
+export const createArkanoid: CreateEngine = (canvas, callbacks, options) => {
   const ctx = canvas.getContext("2d")!;
   const state: State = {
     screen: "serve",
@@ -859,7 +859,13 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
     ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
     ctx.fillRect(0, HUD_HEIGHT, W, H - HUD_HEIGHT);
     drawCenteredText(`Nivel ${state.level} completado`, 260, 56);
-    drawCenteredText("Presiona Espacio o haz clic para continuar", 380, 20);
+    drawCenteredText(
+      options?.touch
+        ? "Toca para continuar"
+        : "Presiona Espacio o haz clic para continuar",
+      380,
+      20,
+    );
   }
 
   function render() {
@@ -881,7 +887,12 @@ export const createArkanoid: CreateEngine = (canvas, callbacks) => {
 
     // Entre el muro más bajo y la paleta.
     if (state.screen === "serve") {
-      drawCenteredText("ESPACIO o clic para sacar", 480, 16, "#a0a0c0");
+      drawCenteredText(
+        options?.touch ? "Toca para sacar" : "ESPACIO o clic para sacar",
+        480,
+        16,
+        "#a0a0c0",
+      );
     }
     if (state.screen === "levelComplete") drawLevelComplete();
   }
