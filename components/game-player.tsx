@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
 import KeyboardNotice from "@/components/keyboard-notice";
-import TouchControls from "@/components/touch-controls";
+import TouchControls, { TouchZone } from "@/components/touch-controls";
 import { useHydrated, useIsTouch } from "@/lib/device";
 import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
@@ -20,8 +20,8 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const isTouch = useIsTouch();
   const hydrated = useHydrated();
   const touch = ENGINES[game.id]?.touch;
-  // Por ahora solo los juegos con botones se pueden jugar con el dedo.
-  const needsKeyboard = isTouch && touch?.type !== "buttons";
+  // Los juegos de deslizamiento todavía no se pueden jugar con el dedo.
+  const needsKeyboard = isTouch && touch?.type === "swipe";
   // El motor no se crea hasta saber si el navegador es táctil.
   const hasCanvas = hydrated && !needsKeyboard;
   // Puntuación, nivel y vidas los da el motor. Hasta entonces (null), la barra usa los de ENGINES.
@@ -147,35 +147,43 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
         </div>
       </div>
 
-      <div className={needsKeyboard ? "crt" : "crt has-engine"}>
-        <div className="crt-screen">
-          {needsKeyboard ? (
-            <KeyboardNotice />
-          ) : (
-            hasCanvas && (
-              <GameCanvas
-                gameId={game.id}
-                engineRef={engineRef}
-                onStats={setRun}
-                onGameOver={() => setOver(true)}
-              />
-            )
-          )}
-          {paused && !needsKeyboard && (
-            <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
-              <div>
-                <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
-                <div className="mono" style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}>PULSA REANUDAR PARA CONTINUAR</div>
+      <TouchZone
+        controls={isTouch && touch?.type === "drag" ? touch : null}
+        active={!paused && !over}
+        onPress={(code) => engineRef.current?.press(code)}
+        onRelease={(code) => engineRef.current?.release(code)}
+        onAim={(x) => engineRef.current?.aim?.(x)}
+      >
+        <div className={needsKeyboard ? "crt" : "crt has-engine"}>
+          <div className="crt-screen">
+            {needsKeyboard ? (
+              <KeyboardNotice />
+            ) : (
+              hasCanvas && (
+                <GameCanvas
+                  gameId={game.id}
+                  engineRef={engineRef}
+                  onStats={setRun}
+                  onGameOver={() => setOver(true)}
+                />
+              )
+            )}
+            {paused && !needsKeyboard && (
+              <div className="crt-content" style={{ background: "rgba(0,0,0,0.6)", zIndex: 5 }}>
+                <div>
+                  <div className="pixel neon-yellow" style={{ fontSize: 22 }}>EN PAUSA</div>
+                  <div className="mono" style={{ fontSize: 11, color: "var(--ink-dim)", marginTop: 10, letterSpacing: "0.16em" }}>PULSA REANUDAR PARA CONTINUAR</div>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
+          <div className="crt-bottom">
+            <span className="led">SEÑAL OK</span>
+            <span>{game.title} · CRT-83 · 60 HZ</span>
+            <span>CARGA · 1MB</span>
+          </div>
         </div>
-        <div className="crt-bottom">
-          <span className="led">SEÑAL OK</span>
-          <span>{game.title} · CRT-83 · 60 HZ</span>
-          <span>CARGA · 1MB</span>
-        </div>
-      </div>
+      </TouchZone>
 
       {hasCanvas && isTouch && touch?.type === "buttons" && (
         <TouchControls

@@ -1,12 +1,36 @@
 "use client";
 
-import { type PointerEvent, useEffect, useEffectEvent, useRef } from "react";
-import type { TouchButton } from "@/lib/engines/types";
+import {
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+} from "react";
+import type {
+  TouchButton,
+  TouchControls as Controls,
+} from "@/lib/engines/types";
 
 const REPEAT_DELAY = 170; // ms hasta la primera repetición
 const REPEAT_EVERY = 50; // ms entre las siguientes
 
+const TAP_SLOP = 10; // px que puede moverse un dedo y seguir siendo un toque
+
 const SIDES = ["left", "right"] as const;
+
+// Posición horizontal del dedo en coordenadas del canvas.
+function canvasX(canvas: HTMLCanvasElement, clientX: number) {
+  // Escala y franja lateral de object-fit: contain.
+  const rect = canvas.getBoundingClientRect();
+  const scale = Math.min(
+    rect.width / canvas.width,
+    rect.height / canvas.height,
+  );
+  if (!scale) return null;
+  const offset = (rect.width - canvas.width * scale) / 2;
+  return (clientX - rect.left - offset) / scale;
+}
 
 // Un dedo sobre un botón.
 type Hold = {
@@ -96,6 +120,91 @@ export default function TouchControls({
             ))}
         </div>
       ))}
+    </div>
+  );
+}
+
+// El juego y la franja de debajo, donde se arrastra sin tapar la pantalla.
+// Siempre envuelve al juego, para que activarlo no vuelva a crear el canvas.
+export function TouchZone({
+  controls,
+  active,
+  onPress,
+  onRelease,
+  onAim,
+  children,
+}: {
+  controls: Extract<Controls, { type: "drag" }> | null; // null: no hace nada
+  active: boolean; // false en pausa o con el modal abierto
+  onPress: (code: string) => void;
+  onRelease: (code: string) => void;
+  onAim: (x: number) => void;
+  children: ReactNode;
+}) {
+  // Por pointerId: dónde empezó cada dedo y si ya se ha movido.
+  const fingers = useRef(
+    new Map<number, { x: number; y: number; moved: boolean }>(),
+  );
+
+  useEffect(() => {
+    const current = fingers.current;
+    if (!active) current.clear();
+    return () => current.clear();
+  }, [active]);
+
+  function aim(e: PointerEvent<HTMLDivElement>) {
+    const canvas = e.currentTarget.querySelector("canvas");
+    const x = canvas && canvasX(canvas, e.clientX);
+    if (x !== null) onAim(x);
+  }
+
+  function down(e: PointerEvent<HTMLDivElement>) {
+    // El ratón ya lo atiende el motor.
+    if (!controls || e.pointerType === "mouse") return;
+    // Sin eventos de ratón emulados: el toque no puede contar dos veces.
+    e.preventDefault();
+    if (!active) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    fingers.current.set(e.pointerId, {
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+    });
+    aim(e);
+  }
+
+  function move(e: PointerEvent<HTMLDivElement>) {
+    const finger = fingers.current.get(e.pointerId);
+    if (!finger) return;
+    if (Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > TAP_SLOP)
+      finger.moved = true;
+    aim(e);
+  }
+
+  function up(e: PointerEvent<HTMLDivElement>) {
+    const finger = fingers.current.get(e.pointerId);
+    if (!finger) return;
+    fingers.current.delete(e.pointerId);
+    if (!controls || finger.moved) return;
+    onPress(controls.tap);
+    onRelease(controls.tap);
+  }
+
+  return (
+    <div
+      className={controls ? "touch-zone" : undefined}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
+      // Algunos navegadores emulan el ratón al terminar el toque.
+      onTouchEnd={(e) => controls && e.preventDefault()}
+      onContextMenu={(e) => controls && e.preventDefault()}
+    >
+      {children}
+      {controls && (
+        <div className="touch-pad">{"◀\uFE0E ARRASTRA ▶\uFE0E"}</div>
+      )}
     </div>
   );
 }
