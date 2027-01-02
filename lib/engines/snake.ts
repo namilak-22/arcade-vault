@@ -59,6 +59,7 @@ const SNAKE_INSET = 2; // margen de cada tramo dentro de su casilla
 const EYE_SIZE = 6;
 const EYE_OFFSET = 8; // del centro de la cabeza, hacia delante y a cada lado
 const HINT = "Flechas o WASD para empezar";
+const TOUCH_HINT = "Desliza para empezar";
 // Filas donde cabe la ayuda sin tapar la serpiente; la segunda, por la fruta.
 const HINT_ROW = 9;
 const HINT_ALT_ROW = 5;
@@ -248,7 +249,7 @@ function update(state: State, dt: number) {
 }
 
 // ── Motor ─────────────────────────────────────────────────────────────────────
-export const createSnake: CreateEngine = (canvas, callbacks) => {
+export const createSnake: CreateEngine = (canvas, callbacks, options) => {
   const ctx = canvas.getContext("2d")!;
   const state = createInitialState();
   let skinId: SkinId = DEFAULT_SKIN;
@@ -339,7 +340,11 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
     ctx.font = "16px monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(HINT, W / 2, row * CELL + CELL / 2);
+    ctx.fillText(
+      options?.touch ? TOUCH_HINT : HINT,
+      W / 2,
+      row * CELL + CELL / 2,
+    );
   }
 
   function render() {
@@ -364,17 +369,25 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
   // ── Entrada ─────────────────────────────────────────────────────────────────
   let paused = false;
 
+  // Devuelve si la tecla es del juego y entra.
+  function press(code: string, repeat = false) {
+    // En pausa (también con el modal abierto) o sin partida, no.
+    if (paused || state.screen === "won" || state.screen === "lost")
+      return false;
+    const direction = KEY_DIRECTIONS[code];
+    if (!direction) return false;
+    // Sin la imagen no hay fruta: la serpiente todavía no arranca.
+    if (!repeat && loaded) turn(state, direction);
+    return true;
+  }
+
+  // Los giros no duran mientras se mantiene la tecla: no hay nada que soltar.
+  function release() {}
+
   function onKeyDown(e: KeyboardEvent) {
-    // En pausa (también con el modal abierto) o sin partida, no se captura.
-    if (paused || state.screen === "won" || state.screen === "lost") return;
     // Los atajos del navegador no se capturan.
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const direction = KEY_DIRECTIONS[e.code];
-    if (!direction) return;
-    e.preventDefault();
-    // Sin la imagen no hay fruta: la serpiente todavía no arranca.
-    if (e.repeat || !loaded) return;
-    turn(state, direction);
+    if (press(e.code, e.repeat)) e.preventDefault();
   }
 
   // ── Avisos ──────────────────────────────────────────────────────────────────
@@ -460,5 +473,5 @@ export const createSnake: CreateEngine = (canvas, callbacks) => {
   window.addEventListener("keydown", onKeyDown);
   restart();
 
-  return { pause, resume, restart, destroy, setSkin };
+  return { pause, resume, restart, destroy, setSkin, press, release };
 };

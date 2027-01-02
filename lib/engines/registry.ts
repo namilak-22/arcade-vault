@@ -13,6 +13,16 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     lives: 3,
     skins: ASTEROIDS_SKINS,
     defaultSkin: "clasico",
+    touch: {
+      type: "buttons",
+      buttons: [
+        { code: "ArrowLeft", label: "◀", side: "left" },
+        { code: "ArrowRight", label: "▶", side: "left" },
+        { code: "ArrowUp", label: "EMPUJE", side: "right" },
+        { code: "Space", label: "FUEGO", side: "right" },
+        { code: "KeyB", label: "NOVA", side: "right" },
+      ],
+    },
   },
   caida: {
     create: createTetris,
@@ -20,6 +30,16 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     height: 600,
     skins: TETRIS_SKINS,
     defaultSkin: "clasico",
+    touch: {
+      type: "buttons",
+      buttons: [
+        { code: "ArrowLeft", label: "◀", side: "left", repeat: true },
+        { code: "ArrowRight", label: "▶", side: "left", repeat: true },
+        { code: "ArrowDown", label: "▼", side: "left", repeat: true },
+        { code: "ArrowUp", label: "GIRAR", side: "right" },
+        { code: "Space", label: "CAER", side: "right" },
+      ],
+    },
   },
   "bloque-buster": {
     create: createArkanoid,
@@ -28,6 +48,7 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     lives: 3,
     skins: ARKANOID_SKINS,
     defaultSkin: "clasico",
+    touch: { type: "drag", tap: "Space" },
   },
   serpentina: {
     create: createSnake,
@@ -35,5 +56,14 @@ export const ENGINES: Partial<Record<string, EngineDefinition>> = {
     height: 600,
     skins: SNAKE_SKINS,
     defaultSkin: "clasico",
+    touch: {
+      type: "swipe",
+      codes: {
+        up: "ArrowUp",
+        down: "ArrowDown",
+        left: "ArrowLeft",
+        right: "ArrowRight",
+      },
+    },
   }, // sin vidas
 };

@@ -22,7 +22,22 @@ La lista de juegos implementados y pendientes, con su motor y su spec, está en 
 
 Solo aparecen los juegos marcados como activos en la base de datos. Hoy tienen motor **ROCAS**, **CAÍDA**, **BLOQUE BUSTER** y **SERPENTINA**.
 
-Los cuatro necesitan teclado. BLOQUE BUSTER admite además el ratón. En pantallas táctiles se muestra un aviso. En los cuatro, `P` pausa y reanuda.
+Los cuatro se juegan con teclado en la computadora o con el dedo en el celular. BLOQUE BUSTER admite además el ratón. Con teclado, `P` pausa y reanuda; en el celular, el botón `PAUSA`.
+
+#### En el celular
+
+Se juega en vertical: la barra arriba, el juego en medio y los controles debajo.
+
+| Juego         | Controles táctiles                                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ROCAS         | `◀` `▶` giran y `EMPUJE` acelera mientras se mantienen. `FUEGO` dispara un tiro por toque. `NOVA` detona la Bomba Nova.                                    |
+| CAÍDA         | `◀` `▶` mueven y `▼` baja; se repiten al mantener. `GIRAR` rota y `CAER` hace la caída instantánea. En el selector, `◀` `▶` eligen nivel y `CAER` empieza. |
+| BLOQUE BUSTER | Arrastra sobre el juego o la franja de debajo y la paleta sigue al dedo. Un toque saca y continúa de nivel.                                                |
+| SERPENTINA    | Desliza sobre el juego o la franja de debajo. Un mismo gesto puede encadenar giros.                                                                        |
+
+- En horizontal aparece `GIRA EL TELÉFONO` y la partida se pausa.
+- El celular vibra al perder una vida y al terminar la partida, si el navegador lo permite. En iPhone no vibra.
+- El botón de pantalla completa aparece en la barra si el navegador lo permite. En iPhone no aparece.
 
 #### ROCAS
 
@@ -165,6 +180,14 @@ curl http://localhost:3000/api/health/supabase
 
 Esta ruta comprueba la URL y la clave publishable. No comprueba las tablas ni la clave secreta. Para eso, abre la biblioteca y guarda una puntuación en ROCAS.
 
+### Probar en el celular
+
+Con el celular en la misma red wifi:
+
+1. Pon la IP de tu computadora en `allowedDevOrigins`, en `next.config.ts`.
+2. Reinicia `npm run dev`.
+3. Abre `http://TU_IP:3000` en el celular.
+
 ### Problemas comunes
 
 | Síntoma                                               | Causa y solución                                                                                    |
@@ -178,7 +201,7 @@ Esta ruta comprueba la URL y la clave publishable. No comprueba las tablas ni la
 
 ### Activar un juego nuevo
 
-1. Registra su motor en `lib/engines/registry.ts`.
+1. Registra su motor en `lib/engines/registry.ts`, con sus controles táctiles (`touch`).
 2. Ponlo como activo en la base: `update public.games set active = true where id = 'ID_DEL_JUEGO';`
 
 Debe haber siempre al menos un juego activo.

@@ -726,27 +726,35 @@ function drawSelector(
   ctx: CanvasRenderingContext2D,
   skin: Skin,
   startLevel: number,
+  touch: boolean,
 ) {
   drawText(ctx, "NIVEL INICIAL", 180, 20, ACCENT);
   drawText(ctx, String(startLevel), 240, 56);
   // un bloque de cada una de las 7 piezas, con la skin actual
   for (let type = 1; type <= 7; type++)
     drawBlock(ctx, skin, CENTER_X + (type - 4.5) * BLOCK, 310, type);
-  drawText(ctx, "← → nivel", 400);
-  drawText(ctx, "ESPACIO empezar", 425);
+  // U+FE0E: sin él, iOS dibuja ◀ y ▶ como emoji.
+  drawText(ctx, touch ? "◀\uFE0E ▶\uFE0E nivel" : "← → nivel", 400);
+  drawText(ctx, touch ? "CAER empezar" : "ESPACIO empezar", 425);
 }
 
-function draw(ctx: CanvasRenderingContext2D, state: GameState, skinId: SkinId) {
+function draw(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  skinId: SkinId,
+  touch: boolean,
+) {
   const skin = SKINS[skinId];
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, W, H);
   drawBoard(ctx, skin, state);
   drawPanel(ctx, skin, state);
-  if (state.phase === "select") drawSelector(ctx, skin, state.startLevel);
+  if (state.phase === "select")
+    drawSelector(ctx, skin, state.startLevel, touch);
 }
 
 // ── Motor ─────────────────────────────────────────────────────────────────────
-export const createTetris: CreateEngine = (canvas, callbacks) => {
+export const createTetris: CreateEngine = (canvas, callbacks, options) => {
   const ctx = canvas.getContext("2d")!;
 
   let state = createState(1);
@@ -756,7 +764,7 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
   // Espacio empezó la partida: sus repeticiones no hacen caída instantánea.
   let blockDrop = false;
 
-  const render = () => draw(ctx, state, skinId);
+  const render = () => draw(ctx, state, skinId, options?.touch ?? false);
 
   // ── Avisos ──────────────────────────────────────────────────────────────────
   let sent: EngineStats | null = null;
@@ -776,11 +784,11 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
 
   // ── Teclado ─────────────────────────────────────────────────────────────────
   // Cada función devuelve si la tecla actúa en su fase.
-  function selectorKey(e: KeyboardEvent) {
-    switch (e.code) {
+  function selectorKey(code: string, repeat: boolean) {
+    switch (code) {
       case "ArrowLeft":
       case "ArrowRight": {
-        const step = e.code === "ArrowLeft" ? -1 : 1;
+        const step = code === "ArrowLeft" ? -1 : 1;
         state.startLevel = Math.min(
           MAX_START_LEVEL,
           Math.max(1, state.startLevel + step),
@@ -791,8 +799,8 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
       case "Space":
       case "Enter":
       case "NumpadEnter":
-        if (!e.repeat) {
-          blockDrop = e.code === "Space";
+        if (!repeat) {
+          blockDrop = code === "Space";
           startGame(state);
         }
         return true;
@@ -802,8 +810,8 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
   }
 
   // Se conserva la repetición de teclas del sistema, como en el original.
-  function playingKey(e: KeyboardEvent) {
-    switch (e.code) {
+  function playingKey(code: string, repeat: boolean) {
+    switch (code) {
       case "ArrowLeft":
         move(state, -1);
         return true;
@@ -818,7 +826,7 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
         tryRotate(state);
         return true;
       case "Space":
-        if (!e.repeat) blockDrop = false;
+        if (!repeat) blockDrop = false;
         if (!blockDrop) hardDrop(state);
         return true;
       default:
@@ -826,16 +834,26 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
     }
   }
 
-  function onKeyDown(e: KeyboardEvent) {
-    // En pausa (también con el modal abierto) o sin partida, las teclas son de la página.
-    if (paused || state.phase === "gameover") return;
-    // Los atajos del navegador no se capturan.
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const used = state.phase === "select" ? selectorKey(e) : playingKey(e);
-    if (!used) return;
-    e.preventDefault();
+  // Devuelve si la tecla actúa. En pausa (también con el modal abierto) o sin partida, no.
+  function press(code: string, repeat = false) {
+    if (paused || state.phase === "gameover") return false;
+    const used =
+      state.phase === "select"
+        ? selectorKey(code, repeat)
+        : playingKey(code, repeat);
+    if (!used) return false;
     render();
     notify();
+    return true;
+  }
+
+  // Ninguna acción dura mientras se mantiene la tecla: no hay nada que soltar.
+  function release() {}
+
+  function onKeyDown(e: KeyboardEvent) {
+    // Los atajos del navegador no se capturan.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (press(e.code, e.repeat)) e.preventDefault();
   }
 
   // ── Bucle ───────────────────────────────────────────────────────────────────
@@ -897,5 +915,5 @@ export const createTetris: CreateEngine = (canvas, callbacks) => {
   window.addEventListener("keydown", onKeyDown);
   restart();
 
-  return { pause, resume, restart, destroy, setSkin };
+  return { pause, resume, restart, destroy, setSkin, press, release };
 };

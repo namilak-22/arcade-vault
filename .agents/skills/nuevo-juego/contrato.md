@@ -11,6 +11,7 @@ Un juego se integra con tres piezas: un motor en `lib/engines/`, su clave en `EN
 | `lib/engines/registry.ts`        | Juegos jugables, con el tamaño del canvas.  |
 | `components/game-player.tsx`     | Barra, pausa, tecla `P`, modal y guardado.  |
 | `components/game-canvas.tsx`     | Crea y destruye el motor.                   |
+| `components/touch-controls.tsx`  | Botones, arrastre y deslizamiento táctiles. |
 | `app/juegos/[id]/jugar/actions.ts` | Server Action `saveScore`.                |
 | `lib/catalog.ts`                 | Lectura del catálogo (vista `game_stats`).  |
 | `lib/leaderboard.ts`             | Lectura de los rankings.                    |
@@ -29,6 +30,36 @@ Un juego se integra con tres piezas: un motor en `lib/engines/`, su clave en `EN
 - `restart()` empieza una partida nueva, sin pausa.
 - `destroy()` cancela el bucle y quita todos los listeners, también los del ratón. La ruta se oculta sin desmontarse (`cacheComponents`), así que un listener olvidado se duplica.
 - Lo que no usa la barra se dibuja en el canvas.
+
+## Controles táctiles
+
+Son obligatorios: todo juego se juega también con el dedo, en un celular en vertical. La plataforma los dibuja y los atiende; el juego los declara en `ENGINES` y el motor responde.
+
+### `touch` en `ENGINES`
+
+Es obligatorio y son solo datos, porque el servidor también lo importa. Elige un tipo (`TouchControls` en `types.ts`):
+
+| Tipo      | Cuándo usarlo                          | Qué declara                                                     |
+| --------- | -------------------------------------- | --------------------------------------------------------------- |
+| `buttons` | Acciones sueltas o teclas mantenidas.  | Por botón: `code`, `label`, `side` y, si se repite, `repeat`.   |
+| `drag`    | Algo que sigue al dedo en horizontal.  | `tap`: el `code` que envía un toque sin mover más de 10 px.     |
+| `swipe`   | Cuatro direcciones.                    | `codes`: el `code` de `up`, `down`, `left` y `right`.           |
+
+- Los `code` son los mismos `KeyboardEvent.code` que usa el motor, sin repetir entre botones.
+- Botones: como mucho 4 por lado, para que quepan sin desplazarse, con etiquetas de hasta 6 caracteres. Izquierda para las direcciones, derecha para las acciones.
+- `repeat: true` envía la pulsación a los 170 ms y luego cada 50 ms. Es solo para acciones que el teclado repite (mover una pieza). Las teclas mantenidas (girar una nave) no lo necesitan.
+- Deslizar envía un giro cada 24 px, sin esperar a levantar el dedo.
+- Si un juego necesita otro esquema, es un cambio de la plataforma y el spec lo describe.
+
+### El motor
+
+- `press(code, repeat)` y `release(code)` son obligatorios y usan la misma lógica que `keydown` y `keyup`, con las mismas fases. En pausa o sin partida no hacen nada. El teclado los llama; los controles táctiles no generan eventos de teclado falsos.
+- Si ninguna acción dura mientras se mantiene, `release` no hace nada.
+- `aim(x)` solo con `drag`: posición horizontal del dedo, en coordenadas del canvas.
+- `create` recibe `options.touch`. Solo cambia los textos del canvas: en táctil hablan de botones, toques y gestos, no de teclas ni de ratón.
+- Los símbolos como `◀` y `▶` llevan `\uFE0E`, para que iOS no los dibuje como emoji.
+
+La vibración (al bajar las vidas y al terminar), la pantalla completa y el aviso de girar el teléfono los pone la plataforma.
 
 ## Canvas
 
@@ -61,6 +92,7 @@ Además:
 - Los elementos que se mueven al canvas pueden no caber en el tamaño original: el spec fija el nuevo, como al añadir la pieza siguiente junto a un tablero.
 - Los scripts auxiliares de globales pasan a módulos TypeScript.
 - El ratón, igual que el teclado, se ignora en pausa y con la partida terminada.
+- Si el original no tiene controles táctiles, el spec los define.
 - Si el original depende de la repetición de teclas del sistema (mover una pieza al mantener), se conserva.
 - `document.getElementById` y los elementos HTML fuera del canvas desaparecen. Lo que mostraban y siga haciendo falta se dibuja en el canvas.
 - Las variables globales pasan dentro de `createX`.
@@ -102,8 +134,7 @@ Si un spec anterior ya los generalizó, manda el código.
 
 | Dónde                                    | Qué revisar                                                                                                                       |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `lives` en `lib/engines/registry.ts`     | Vidas que muestra la barra antes del primer `onStats` y en táctil. Un juego sin vidas no lo declara.                              |
-| `components/keyboard-notice.tsx`         | El dibujo muestra flechas y barra espaciadora, y el texto pide teclado. No sirve igual para otro control.                         |
+| `lives` en `lib/engines/registry.ts`     | Vidas que muestra la barra antes del primer `onStats`. Un juego sin vidas no lo declara.                              |
 | `references/juegos.md`                   | Lista los juegos implementados y los pendientes. Añade el nuevo o muévelo a «Implementados».                                      |
 | `README.md`, sección «Juegos»            | Nombra los juegos con motor, resume qué controles comparten y detalla los de cada uno. Añade el nuevo.                            |
 | `README.md`, sección «Preparar Supabase» | Lista las migraciones por nombre (añade la nueva) y dice «Catálogo de 8 juegos» (cambia con una fila nueva).                      |

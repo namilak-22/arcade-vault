@@ -7,7 +7,7 @@ Lo que va entre `<>` se sustituye. Las líneas que empiezan por `>>` son notas p
 # SPEC <NN> — Juego: <TÍTULO>
 
 > **Status:** Borrador
-> **Depends on:** SPEC 05, SPEC 06, SPEC 07
+> **Depends on:** SPEC 05, SPEC 06, SPEC 07, SPEC 11
 > **Date:** <AAAA-MM-DD>
 > **Objective:** <Una frase: hacer jugable TÍTULO, con su leaderboard.>
 
@@ -30,6 +30,7 @@ Lo que va entre `<>` se sustituye. Las líneas que empiezan por `>>` son notas p
 
 - Motor de <juego> en `lib/engines/<archivo>.ts` y su clave `<id>` en `ENGINES`.
 - <Ajustes de la plataforma que este juego necesita.>
+- Controles táctiles: <botones, arrastre o deslizamiento>.
 - <Assets en `public/assets/<id>/`.>
 - Migración que <activa o crea> la fila `<id>`.
 - Puntuaciones y rankings con lo que ya existe.
@@ -37,7 +38,7 @@ Lo que va entre `<>` se sustituye. Las líneas que empiezan por `>>` son notas p
 
 **Fuera de alcance (para futuros specs):**
 
-- Controles táctiles y mando.
+- Mando físico y jugar en horizontal.
 - Protección contra trampas.
 - <Extras del original que no se portan.>
 
@@ -47,7 +48,7 @@ No hay tablas ni columnas nuevas. Las puntuaciones usan `saveScore` con `gameId:
 
 ```ts
 // lib/engines/registry.ts
-<id>: { create: create<Juego>, width: <ancho>, height: <alto> },
+<id>: { create: create<Juego>, width: <ancho>, height: <alto>, touch: <controles> },
 ```
 
 ```sql
@@ -68,15 +69,16 @@ No hay tablas ni columnas nuevas. Las puntuaciones usan `saveScore` con `gameId:
 
 ## Controles
 
-| Tecla o gesto | Acción |
-| ------------- | ------ |
-| <…>           | <…>    |
+| Teclado o ratón | Táctil        | Acción |
+| --------------- | ------------- | ------ |
+| <…>             | <botón/gesto> | <…>    |
 
 ## Pantalla
 
 - Canvas de <ancho>×<alto>.
 - La barra muestra <puntuación, nivel y vidas>.
 - El canvas dibuja <lo demás>.
+- Textos del canvas en táctil: <texto con teclado → texto táctil, o «ninguno».>
 
 ## Implementation plan
 
@@ -85,8 +87,8 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 1. Crear `lib/engines/<archivo>.ts` con las constantes, las entidades y el estado.
 2. Añadir la actualización y las reglas.
 3. Añadir el dibujo<, y copiar y cargar los assets>.
-4. Añadir la entrada, el bucle, `pause`, `resume`, `restart`, `destroy` y los dos avisos.
-5. Registrar el motor en `ENGINES`.
+4. Añadir la entrada (con `press`, `release` y, si hay arrastre, `aim`), los textos táctiles, el bucle, `pause`, `resume`, `restart`, `destroy` y los dos avisos.
+5. Registrar el motor en `ENGINES`, con `touch`.
 6. <Solo fila nueva: añadir la portada `.cover-<id>` con `/frontend-design`.>
 7. Escribir la migración, mostrarla, esperar confirmación y aplicarla. Desde aquí se puede jugar.
 8. <Ajustar la plataforma: un paso por cambio.>
@@ -113,7 +115,12 @@ Cada paso deja la aplicación ejecutable. Hasta la migración el juego responde 
 - [ ] `FIN` abre el modal y `JUGAR DE NUEVO` empieza de cero.
 - [ ] Tras entrar y salir varias veces, cada pulsación actúa una sola vez.
 - [ ] Fuera del reproductor, las flechas y `Espacio` desplazan la página.
-- [ ] Emulando un dispositivo táctil aparece el aviso y no hay canvas.
+- [ ] Emulando un celular en vertical se juega una partida completa solo con el dedo.
+- [ ] <Un criterio por botón o gesto.>
+- [ ] En táctil el canvas no menciona teclas ni ratón.
+- [ ] En pausa y con el modal abierto, los controles no mueven nada.
+- [ ] A 390×664 y a 360×640 se ven barra, juego y controles sin desplazarse.
+- [ ] En escritorio no aparecen controles táctiles.
 
 **Catálogo y leaderboard**
 

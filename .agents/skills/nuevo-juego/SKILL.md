@@ -57,7 +57,7 @@ Lee antes de preguntar:
 **Con referencia**, lee además su `CLAUDE.md`, su `README.md`, todo su código y la lista de assets. Haz un inventario:
 
 - Reglas, puntuación, niveles, vidas y condiciones de fin.
-- Controles de teclado y ratón.
+- Controles de teclado y ratón, y táctiles si los tiene.
 - Tamaño del canvas y elementos que viven en el HTML fuera de él.
 - Assets y sonidos.
 - Lo que choca con la plataforma, según la sección «Al portar» del contrato.
@@ -73,12 +73,13 @@ Usa `AskUserQuestion`, en bloques, con tu recomendación primero. Pregunta solo 
 - **Catálogo:** ¿activar una fila existente o crear una nueva? Si una fila inactiva describe este juego, recomiéndala.
 - **Reglas** (siempre desde cero): objetivo, puntuación, niveles, vidas y condición de fin, incluida la victoria.
 - **Presentación:** controles, aspecto, tamaño del canvas y sonido.
+- **Controles táctiles** (siempre): tipo (`buttons`, `drag` o `swipe`), qué hace cada botón o gesto y qué textos del canvas cambian. Son obligatorios: sigue la sección «Controles táctiles» del contrato.
 - **Extras del original:** cuáles se conservan y cuáles se quitan.
 
 Sigue preguntando hasta poder responder sin suponer:
 
 1. ¿Qué archivos aparecen o cambian?
-2. ¿Cómo se juega y cuándo termina una partida?
+2. ¿Cómo se juega, con teclado y con el dedo, y cuándo termina una partida?
 3. ¿Cómo se comprueba que está terminado?
 
 ## 4. Escribir el spec
