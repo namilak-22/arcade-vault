@@ -22,8 +22,8 @@ Hazlo en cada ejecución; no lo des por sabido. Si un spec y el código no coinc
 - `.agents/skills/nuevo-juego/contrato.md`: las reglas que todo juego cumple.
 - `.agents/skills/nuevo-juego/template.md`: la estructura del spec.
 - `specs/08-juego-caida.md`, `specs/09-juego-bloque-buster.md` y `specs/10-juego-serpentina.md`: el nivel de detalle y el tono. El 10 es el modelo de juego desde cero.
-- `lib/engines/types.ts`, `lib/engines/registry.ts` y el motor más parecido a tu idea.
-- `components/game-player.tsx` y `components/keyboard-notice.tsx`: qué pone la plataforma.
+- `specs/11-juegos-en-celular.md`, `lib/engines/types.ts`, `lib/engines/registry.ts` y el motor más parecido a tu idea.
+- `components/game-player.tsx` y `components/touch-controls.tsx`: qué pone la plataforma.
 - `supabase/migrations/`: filas de `games`, cuáles están activas, valores permitidos de `cat` y `color` y `sort_order` usados.
 - `references/juegos.md` y `references/sugerencia_juegos.md`: juegos hechos y gustos del usuario. Si no existen, sigue sin ellos.
 - `specs/game-jam/`: lo que ya se creó en jams anteriores.
@@ -39,6 +39,7 @@ Elige un solo juego para el tema. Todas las variantes son de ese juego y compart
 El juego tiene que cumplir todo esto:
 
 - Se juega con teclado, con ratón opcional, sin usar la tecla `P`, que es de la plataforma.
+- Se juega también con el dedo, en un celular en vertical, con uno de los modos de la sección «Controles táctiles» del contrato.
 - Tiene una puntuación entera de 0 a 9999999 que sirve para competir.
 - La partida tiene un final claro.
 - Cabe en un canvas 2D de 800×600, salvo que haya un motivo para otro tamaño.
@@ -69,7 +70,7 @@ Además:
 - **Contexto:** cita el tema, la carpeta y los archivos de las otras variantes. Di que comparten id: solo se implementa una y las demás pasan a `Obsoleto`.
 - **Completo por sí mismo:** no remitas a otra variante para una regla, un control o un criterio.
 - **Reglas:** todo con cifras concretas, incluidas posiciones iniciales, velocidades, tiempos, puntos, progresión, derrota y victoria si existe. El spec es la única definición del juego.
-- **Data model:** la entrada exacta de `ENGINES` y el SQL completo. Con fila nueva, el `insert` lleva todas las columnas, `active = true`, un `sort_order` libre y `cat` y `color` permitidos.
+- **Data model:** la entrada exacta de `ENGINES`, con `touch`, y el SQL completo. Con fila nueva, el `insert` lleva todas las columnas, `active = true`, un `sort_order` libre y `cat` y `color` permitidos.
 - **Fila existente:** el SQL es un `update` con `active = true`. Si `short` o `long` prometen algo que esa variante no hace, corrígelos en la misma migración.
 - **Fila nueva:** añade al plan la portada `.cover-<id>` en `app/globals.css`, diseñada con `/frontend-design`, y descríbela.
 - **Implementation plan:** conserva el paso de escribir la migración, mostrarla, esperar confirmación y aplicarla. El último paso actualiza `README.md` y `references/juegos.md` (con el enlace al spec en `specs/game-jam/`) y, si el juego figura en `references/sugerencia_juegos.md`, lo pasa a `implementado`.

@@ -45,6 +45,7 @@ Si el usuario pone una condición, como una categoría, respétala.
 Un candidato que falle cualquiera queda descartado:
 
 - Se juega con teclado, con ratón opcional, sin usar la tecla `P`, que es de la plataforma.
+- Se juega también con el dedo, en un celular en vertical: con botones (hasta 4 por lado), arrastrando en horizontal o deslizando en cuatro direcciones.
 - Tiene una puntuación entera de 0 a 9999999 que sirve para competir.
 - La partida tiene un final claro.
 - Cabe en un canvas 2D, preferiblemente 4:3, sin backend nuevo ni juego en línea.
