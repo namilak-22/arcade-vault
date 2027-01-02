@@ -840,8 +840,10 @@
     .hud-stat .v { font-size: 13px; }
     .hud-actions { width: 100%; gap: 6px; }
     /* Los botones se reparten la fila y pasan a la siguiente si no caben. */
-    .hud-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 8px; font-size: 8px; letter-spacing: 0.08em; }
+    .hud-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 5px; font-size: 8px; letter-spacing: 0.04em; }
     .hud-actions .btn.skin { min-width: 0; }
+    .hud-stats .btn.fullscreen { width: 44px; height: 40px; padding: 0; }
+    .hud-stats { align-items: center; }
     /* 390px: la barra, los controles y los márgenes. 16px: el marco del CRT. */
     .crt.has-engine {
       max-width: calc((100dvh - 390px) * 4 / 3 + 16px);

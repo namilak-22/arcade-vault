@@ -31,6 +31,28 @@ export function useIsShortLandscape(): boolean {
 
 const subscribeNever = () => () => {};
 
+function subscribeFullscreen(listener: () => void) {
+  document.addEventListener("fullscreenchange", listener);
+  return () => document.removeEventListener("fullscreenchange", listener);
+}
+
+// false donde el navegador no deja poner la página a pantalla completa (iPhone).
+export function useCanFullscreen(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => document.fullscreenEnabled,
+    no,
+  );
+}
+
+export function useIsFullscreen(): boolean {
+  return useSyncExternalStore(
+    subscribeFullscreen,
+    () => !!document.fullscreenElement,
+    no,
+  );
+}
+
 // false hasta que React ya usa los valores del navegador.
 export function useHydrated(): boolean {
   return useSyncExternalStore(

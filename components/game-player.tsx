@@ -5,7 +5,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import GameCanvas from "@/components/game-canvas";
 import TouchControls, { TouchZone } from "@/components/touch-controls";
-import { useHydrated, useIsShortLandscape, useIsTouch } from "@/lib/device";
+import {
+  useCanFullscreen,
+  useHydrated,
+  useIsFullscreen,
+  useIsShortLandscape,
+  useIsTouch,
+} from "@/lib/device";
 import { ENGINES } from "@/lib/engines/registry";
 import type { EngineStats, GameEngine } from "@/lib/engines/types";
 import type { Game } from "@/lib/games";
@@ -18,6 +24,8 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
   const engineRef = useRef<GameEngine | null>(null);
   const isTouch = useIsTouch();
   const hydrated = useHydrated();
+  const canFullscreen = useCanFullscreen();
+  const fullscreen = useIsFullscreen();
   const touch = ENGINES[game.id]?.touch;
   // El motor no se crea hasta saber si el navegador es táctil.
   const hasCanvas = hydrated;
@@ -97,6 +105,7 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
     return () => {
       resetScreen();
       setEditedName(null);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     };
   }, []);
 
@@ -108,6 +117,13 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
       delete document.documentElement.dataset.engine;
     };
   }, []);
+
+  // Sobre el documento, para que el modal se siga viendo.
+  const toggleFullscreen = () => {
+    const change = fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    // Si el navegador lo rechaza, todo sigue como estaba.
+    change.catch(() => {});
+  };
 
   // Vibración, solo en táctil. Safari no tiene navigator.vibrate.
   const vibrate = (ms: number) => {
@@ -152,6 +168,18 @@ export default function GamePlayer({ game }: { game: Pick<Game, "id" | "title"> 
             <div className="hud-stat lives"><div className="l">Vidas</div><div className="v">{"♥ ".repeat(lives).trim() || "—"}</div></div>
           )}
           <div className="hud-stat level"><div className="l">Nivel</div><div className="v">{String(level).padStart(2, "0")}</div></div>
+          {isTouch && canFullscreen && (
+            <button
+              className="btn fullscreen"
+              aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+              onClick={(e) => { e.currentTarget.blur(); toggleFullscreen(); }}
+            >
+              {/* Esquinas hacia fuera para entrar y hacia dentro para salir. */}
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d={fullscreen ? "M6 1v5H1M10 1v5h5M6 15v-5H1M10 15v-5h5" : "M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5"} />
+              </svg>
+            </button>
+          )}
         </div>
         <div className="hud-actions">
           {/* Se quita el foco para que Espacio no vuelva a pulsar el botón. */}
